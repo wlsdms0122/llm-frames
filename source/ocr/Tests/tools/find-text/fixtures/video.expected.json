@@ -1,0 +1,302 @@
+{
+ "kind": "sequence",
+ "format": {
+  "size": [
+   1920,
+   1080
+  ],
+  "fps": 25
+ },
+ "storyline": [
+  {
+   "id": "v",
+   "kind": "media",
+   "media": "/media/clip.mp4",
+   "in": 0,
+   "out": 4,
+   "connected": [
+    {
+     "id": "k",
+     "parent": "v",
+     "kind": "rect",
+     "stroke": {
+      "width": 6,
+      "paint": "#E0303A"
+     },
+     "keyframes": [
+      {
+       "at": 0.5,
+       "area": [
+        93.878609,
+        112,
+        158.242783,
+        35
+       ],
+       "ease": "step"
+      },
+      {
+       "at": 3,
+       "area": [
+        693.838562,
+        512,
+        160.322876,
+        35
+       ]
+      }
+     ]
+    },
+    {
+     "id": "a",
+     "parent": "v",
+     "kind": "rect",
+     "fill": "#E0303A",
+     "area": [
+      99.878609,
+      118,
+      146.242783,
+      23
+     ],
+     "motion": {
+      "tool": "tracking/follow",
+      "target": "area"
+     }
+    },
+    {
+     "id": "n",
+     "parent": "v",
+     "kind": "title",
+     "text": "x",
+     "style": "title",
+     "position": [
+      10,
+      10
+     ],
+     "motion": {
+      "tool": "tracking/follow",
+      "target": [
+       80,
+       100,
+       180,
+       60
+      ]
+     },
+     "at": [
+      2.2,
+      3
+     ]
+    }
+   ],
+   "motion": {
+    "tool": "tracking/follow",
+    "target": [
+     80,
+     100,
+     180,
+     60
+    ]
+   }
+  },
+  {
+   "id": "fast",
+   "kind": "media",
+   "media": "/media/clip.mp4",
+   "in": 0.5,
+   "out": 3.9,
+   "speed": 2,
+   "keyframes": [
+    {
+     "at": 0.5,
+     "crop": [
+      59.878609,
+      78,
+      226.242783,
+      103
+     ]
+    },
+    {
+     "at": 3.2,
+     "crop": [
+      659.838562,
+      478,
+      228.322876,
+      103
+     ]
+    }
+   ]
+  },
+  {
+   "id": "held",
+   "kind": "media",
+   "media": "/media/clip.mp4",
+   "in": 0,
+   "out": 2,
+   "keyframes": [
+    {
+     "at": 0,
+     "timeRemap": 3
+    },
+    {
+     "at": 2,
+     "timeRemap": 3
+    }
+   ],
+   "connected": [
+    {
+     "parent": "held",
+     "kind": "rect",
+     "stroke": {
+      "width": 6,
+      "paint": "#E0303A"
+     },
+     "area": [
+      699.838562,
+      518,
+      148.322876,
+      23
+     ]
+    }
+   ]
+  },
+  {
+   "id": "seq",
+   "kind": "media",
+   "media": {
+    "kind": "imageSequence",
+    "directory": "/media/clip-frames",
+    "fps": 2
+   },
+   "in": 1,
+   "out": 4,
+   "crop": [
+    89.878609,
+    108,
+    166.242783,
+    43
+   ],
+   "connected": [
+    {
+     "parent": "seq",
+     "kind": "rect",
+     "fill": "#E0303A",
+     "area": [
+      99.878609,
+      118,
+      146.242783,
+      23
+     ],
+     "motion": {
+      "tool": "tracking/follow",
+      "target": "area"
+     }
+    }
+   ]
+  }
+ ],
+ "clips": [
+  {
+   "id": "pip",
+   "at": [
+    6,
+    9
+   ],
+   "kind": "media",
+   "media": "/media/clip.mp4",
+   "in": 1.5,
+   "loop": true,
+   "width": 640,
+   "position": [
+    1500,
+    300
+   ]
+  },
+  {
+   "at": [
+    7,
+    9
+   ],
+   "parent": "pip",
+   "kind": "rect",
+   "stroke": {
+    "width": 6,
+    "paint": "#30A0E0"
+   },
+   "area": [
+    699.838562,
+    518,
+    148.322876,
+    23
+   ]
+  },
+  {
+   "parent": "pip",
+   "kind": "rect",
+   "fill": "#E0303A",
+   "keyframes": [
+    {
+     "at": 7,
+     "area": [
+      699.838562,
+      518,
+      148.322876,
+      23
+     ]
+    },
+    {
+     "at": 7.5,
+     "area": [
+      699.838562,
+      518,
+      148.322876,
+      23
+     ]
+    },
+    {
+     "at": 12,
+     "area": [
+      699.838562,
+      518,
+      148.322876,
+      23
+     ]
+    }
+   ]
+  },
+  {
+   "id": "under",
+   "at": [
+    0,
+    2
+   ],
+   "kind": "media",
+   "media": "/media/clip.mp4",
+   "in": 0.5,
+   "speed": 2,
+   "opacity": 0
+  },
+  {
+   "parent": "under",
+   "kind": "rect",
+   "fill": "#E0303A",
+   "keyframes": [
+    {
+     "at": 0,
+     "area": [
+      99.878609,
+      118,
+      146.242783,
+      23
+     ]
+    },
+    {
+     "at": 1,
+     "area": [
+      699.838562,
+      518,
+      148.322876,
+      23
+     ]
+    }
+   ]
+  }
+ ]
+}

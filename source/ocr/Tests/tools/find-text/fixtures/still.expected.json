@@ -1,0 +1,95 @@
+{
+ "kind": "sequence",
+ "format": {
+  "size": [
+   1920,
+   1080
+  ],
+  "fps": 25
+ },
+ "theme": {
+  "shapes": {
+   "box": {
+    "stroke": {
+     "width": 4,
+     "paint": "#E0303A"
+    }
+   }
+  }
+ },
+ "storyline": [
+  {
+   "id": "board",
+   "kind": "media",
+   "media": "/media/board.png",
+   "duration": 2,
+   "connected": [
+    {
+     "id": "sour",
+     "parent": "board",
+     "kind": "rect",
+     "style": "box",
+     "area": [
+      80,
+      302,
+      232,
+      30
+     ]
+    },
+    {
+     "id": "total",
+     "parent": "board",
+     "kind": "rect",
+     "style": "box",
+     "area": [
+      70,
+      475,
+      254,
+      39
+     ]
+    },
+    {
+     "id": "range",
+     "parent": "board",
+     "kind": "rect",
+     "style": "box",
+     "area": [
+      65.743072,
+      201,
+      258.256928,
+      227
+     ]
+    },
+    {
+     "id": "note",
+     "parent": "board",
+     "kind": "title",
+     "text": "here",
+     "style": "subtitle",
+     "anchor": "left",
+     "position": {
+      "area": [
+       747.349434,
+       473,
+       173.33226,
+       49
+      ],
+      "point": "right"
+     }
+    }
+   ]
+  },
+  {
+   "id": "zoom",
+   "kind": "media",
+   "media": "/media/board.png",
+   "duration": 2,
+   "crop": [
+    737.349434,
+    463,
+    193.33226,
+    69
+   ]
+  }
+ ]
+}

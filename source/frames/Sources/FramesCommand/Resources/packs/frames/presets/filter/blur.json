@@ -1,0 +1,6 @@
+{
+  "description": "Evenly blurred.",
+  "ops": [
+    { "kind": "blur", "radius": 10 }
+  ]
+}

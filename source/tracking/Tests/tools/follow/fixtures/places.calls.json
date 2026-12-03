@@ -1,0 +1,2896 @@
+{
+ "unparented": [
+  {
+   "arguments": [
+    "timeline",
+    "<document>",
+    "--json"
+   ],
+   "output": {
+    "timeline": "0.1.0",
+    "duration": 3,
+    "storyline": [
+     {
+      "place": "storyline[0]#shot",
+      "id": "shot",
+      "kind": "video",
+      "media": "/media/moving.mp4",
+      "page": null,
+      "edit": [
+       0,
+       3
+      ],
+      "drawn": [
+       0,
+       3
+      ],
+      "clip": [
+       0,
+       3
+      ],
+      "sound": [
+       0,
+       3
+      ],
+      "speed": 1,
+      "timeRemap": false,
+      "transition": null,
+      "fps": null,
+      "instant": 0,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "output",
+       "clip": null
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      }
+     }
+    ],
+    "clips": [
+     {
+      "place": "clips[0]",
+      "id": null,
+      "kind": "rect",
+      "media": null,
+      "page": null,
+      "visible": [
+       0,
+       1
+      ],
+      "uncovered": [],
+      "held": [],
+      "sound": null,
+      "lane": 1,
+      "storyline": null,
+      "parent": null,
+      "animation": null,
+      "fps": null,
+      "instant": 0,
+      "clock": {
+       "clip": null,
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "output",
+       "clip": null
+      },
+      "ownSpace": {
+       "kind": "output",
+       "clip": null
+      },
+      "motion": null
+     }
+    ]
+   }
+  }
+ ],
+ "no_target": [
+  {
+   "arguments": [
+    "timeline",
+    "<document>",
+    "--json"
+   ],
+   "output": {
+    "timeline": "0.1.0",
+    "duration": 3,
+    "storyline": [
+     {
+      "place": "storyline[0]#shot",
+      "id": "shot",
+      "kind": "video",
+      "media": "/media/moving.mp4",
+      "page": null,
+      "edit": [
+       0,
+       3
+      ],
+      "drawn": [
+       0,
+       3
+      ],
+      "clip": [
+       0,
+       3
+      ],
+      "sound": [
+       0,
+       3
+      ],
+      "speed": 1,
+      "timeRemap": false,
+      "transition": null,
+      "fps": null,
+      "instant": 0,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "output",
+       "clip": null
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      }
+     }
+    ],
+    "clips": [
+     {
+      "place": "storyline[0]#shot.connected[0]",
+      "id": null,
+      "kind": "title",
+      "media": null,
+      "page": null,
+      "visible": [
+       0.4,
+       2
+      ],
+      "uncovered": [],
+      "held": [],
+      "sound": null,
+      "lane": 1,
+      "storyline": "storyline[0]#shot",
+      "parent": "storyline[0]#shot",
+      "animation": null,
+      "fps": null,
+      "instant": 0.4,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "ownSpace": {
+       "kind": "text",
+       "clip": "storyline[0]#shot.connected[0]"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "two_targets": [
+  {
+   "arguments": [
+    "timeline",
+    "<document>",
+    "--json"
+   ],
+   "output": {
+    "timeline": "0.1.0",
+    "duration": 3,
+    "storyline": [
+     {
+      "place": "storyline[0]#shot",
+      "id": "shot",
+      "kind": "video",
+      "media": "/media/moving.mp4",
+      "page": null,
+      "edit": [
+       0,
+       3
+      ],
+      "drawn": [
+       0,
+       3
+      ],
+      "clip": [
+       0,
+       3
+      ],
+      "sound": [
+       0,
+       3
+      ],
+      "speed": 1,
+      "timeRemap": false,
+      "transition": null,
+      "fps": null,
+      "instant": 0,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "output",
+       "clip": null
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      }
+     }
+    ],
+    "clips": []
+   }
+  }
+ ],
+ "keyframed": [
+  {
+   "arguments": [
+    "timeline",
+    "<document>",
+    "--json"
+   ],
+   "output": {
+    "timeline": "0.1.0",
+    "duration": 3,
+    "storyline": [
+     {
+      "place": "storyline[0]#shot",
+      "id": "shot",
+      "kind": "video",
+      "media": "/media/moving.mp4",
+      "page": null,
+      "edit": [
+       0,
+       3
+      ],
+      "drawn": [
+       0,
+       3
+      ],
+      "clip": [
+       0,
+       3
+      ],
+      "sound": [
+       0,
+       3
+      ],
+      "speed": 1,
+      "timeRemap": false,
+      "transition": null,
+      "fps": null,
+      "instant": 0,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "output",
+       "clip": null
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      }
+     }
+    ],
+    "clips": [
+     {
+      "place": "storyline[0]#shot.connected[0]",
+      "id": null,
+      "kind": "rect",
+      "media": null,
+      "page": null,
+      "visible": [
+       0.4,
+       2
+      ],
+      "uncovered": [],
+      "held": [],
+      "sound": null,
+      "lane": 1,
+      "storyline": "storyline[0]#shot",
+      "parent": "storyline[0]#shot",
+      "animation": null,
+      "fps": null,
+      "instant": 0.4,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      }
+     }
+    ]
+   }
+  },
+  {
+   "arguments": [
+    "timeline",
+    "<document>",
+    "--at",
+    "0.4",
+    "--json"
+   ],
+   "output": {
+    "timeline": "0.1.0",
+    "duration": 3,
+    "time": 0.4,
+    "storyline": [
+     {
+      "place": "storyline[0]#shot",
+      "id": "shot",
+      "kind": "video",
+      "media": "/media/moving.mp4",
+      "page": null,
+      "edit": [
+       0,
+       3
+      ],
+      "drawn": [
+       0,
+       3
+      ],
+      "clip": [
+       0,
+       3
+      ],
+      "sound": [
+       0,
+       3
+      ],
+      "speed": 1,
+      "timeRemap": false,
+      "transition": null,
+      "fps": null,
+      "instant": 0,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "output",
+       "clip": null
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      },
+      "clipTime": 0.4,
+      "mediaTime": 0.4,
+      "frameBlend": null,
+      "box": {
+       "rect": [
+        0,
+        0,
+        640,
+        360
+       ],
+       "quad": [
+        [
+         0,
+         0
+        ],
+        [
+         640,
+         0
+        ],
+        [
+         640,
+         360
+        ],
+        [
+         0,
+         360
+        ]
+       ]
+      },
+      "masks": []
+     }
+    ],
+    "clips": [
+     {
+      "place": "storyline[0]#shot.connected[0]",
+      "id": null,
+      "kind": "rect",
+      "media": null,
+      "page": null,
+      "visible": [
+       0.4,
+       2
+      ],
+      "uncovered": [],
+      "held": [],
+      "sound": null,
+      "lane": 1,
+      "storyline": "storyline[0]#shot",
+      "parent": "storyline[0]#shot",
+      "animation": null,
+      "fps": null,
+      "instant": 0.4,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      },
+      "mediaTime": null,
+      "frameBlend": null,
+      "box": {
+       "rect": [
+        124,
+        202,
+        128,
+        88
+       ],
+       "quad": [
+        [
+         124,
+         202
+        ],
+        [
+         252,
+         202
+        ],
+        [
+         252,
+         290
+        ],
+        [
+         124,
+         290
+        ]
+       ]
+      },
+      "masks": []
+     }
+    ]
+   }
+  },
+  {
+   "arguments": [
+    "tracking/track",
+    "/media/moving.mp4",
+    "--at",
+    "0.4",
+    "--area",
+    "[124, 202, 128, 88]",
+    "--to",
+    "0",
+    "--print",
+    "report"
+   ],
+   "output": {
+    "motion": {
+     "time": 0.4,
+     "spans": [
+      [
+       {
+        "time": 0,
+        "position": [
+         147.919225,
+         251.33061
+        ],
+        "scale": 0.999575,
+        "rotation": -0.003399
+       },
+       {
+        "time": 0.04,
+        "position": [
+         151.963208,
+         250.768933
+        ],
+        "scale": 0.998725,
+        "rotation": -0.005224
+       },
+       {
+        "time": 0.08,
+        "position": [
+         155.990792,
+         250.271075
+        ],
+        "scale": 0.999354,
+        "rotation": -0.007396
+       },
+       {
+        "time": 0.12,
+        "position": [
+         159.947622,
+         249.706515
+        ],
+        "scale": 0.998802,
+        "rotation": -0.008777
+       },
+       {
+        "time": 0.16,
+        "position": [
+         163.917841,
+         249.214957
+        ],
+        "scale": 0.999621,
+        "rotation": -0.010172
+       },
+       {
+        "time": 0.2,
+        "position": [
+         167.95966,
+         248.664884
+        ],
+        "scale": 0.99889,
+        "rotation": -0.009351
+       },
+       {
+        "time": 0.24,
+        "position": [
+         171.989716,
+         248.148133
+        ],
+        "scale": 0.999686,
+        "rotation": -0.00821
+       },
+       {
+        "time": 0.28,
+        "position": [
+         175.940785,
+         247.587089
+        ],
+        "scale": 0.998956,
+        "rotation": -0.005014
+       },
+       {
+        "time": 0.32,
+        "position": [
+         179.917047,
+         247.100723
+        ],
+        "scale": 0.999488,
+        "rotation": -0.002609
+       },
+       {
+        "time": 0.36,
+        "position": [
+         183.95394,
+         246.53923
+        ],
+        "scale": 0.998779,
+        "rotation": -0.000831
+       },
+       {
+        "time": 0.4,
+        "position": [
+         188,
+         246
+        ],
+        "scale": 1,
+        "rotation": 0
+       }
+      ]
+     ]
+    },
+    "confidence": [
+     0.998,
+     0.999,
+     0.998,
+     0.999,
+     0.998,
+     0.999,
+     0.999,
+     0.999,
+     0.999,
+     0.999,
+     1
+    ],
+    "lowConfidence": []
+   }
+  },
+  {
+   "arguments": [
+    "tracking/track",
+    "/media/moving.mp4",
+    "--at",
+    "0.4",
+    "--area",
+    "[124, 202, 128, 88]",
+    "--to",
+    "2.96",
+    "--print",
+    "report"
+   ],
+   "output": {
+    "motion": {
+     "time": 0.4,
+     "spans": [
+      [
+       {
+        "time": 0.4,
+        "position": [
+         188,
+         246
+        ],
+        "scale": 1,
+        "rotation": 0
+       },
+       {
+        "time": 0.44,
+        "position": [
+         191.961739,
+         245.47084
+        ],
+        "scale": 0.998771,
+        "rotation": -0.002169
+       },
+       {
+        "time": 0.48,
+        "position": [
+         195.945652,
+         244.92369
+        ],
+        "scale": 0.998724,
+        "rotation": -0.004502
+       },
+       {
+        "time": 0.52,
+        "position": [
+         199.945856,
+         244.407847
+        ],
+        "scale": 0.998813,
+        "rotation": -0.006582
+       },
+       {
+        "time": 0.56,
+        "position": [
+         203.971149,
+         243.848449
+        ],
+        "scale": 0.999348,
+        "rotation": -0.008047
+       },
+       {
+        "time": 0.6,
+        "position": [
+         207.967404,
+         243.336849
+        ],
+        "scale": 0.999063,
+        "rotation": -0.009163
+       },
+       {
+        "time": 0.64,
+        "position": [
+         211.9214,
+         242.780017
+        ],
+        "scale": 0.999617,
+        "rotation": -0.009521
+       },
+       {
+        "time": 0.68,
+        "position": [
+         215.944025,
+         242.305061
+        ],
+        "scale": 0.998893,
+        "rotation": -0.009138
+       },
+       {
+        "time": 0.72,
+        "position": [
+         219.981693,
+         241.704995
+        ],
+        "scale": 0.999313,
+        "rotation": -0.007025
+       },
+       {
+        "time": 0.76,
+        "position": [
+         223.959718,
+         241.238484
+        ],
+        "scale": 0.998826,
+        "rotation": -0.004489
+       },
+       {
+        "time": 0.8,
+        "position": [
+         227.898499,
+         240.65977
+        ],
+        "scale": 0.999852,
+        "rotation": -0.00194
+       },
+       {
+        "time": 0.84,
+        "position": [
+         231.944595,
+         240.209715
+        ],
+        "scale": 0.998851,
+        "rotation": -0.001624
+       },
+       {
+        "time": 0.88,
+        "position": [
+         235.998373,
+         239.60135
+        ],
+        "scale": 0.999448,
+        "rotation": -0.003487
+       },
+       {
+        "time": 0.92,
+        "position": [
+         239.968958,
+         239.074558
+        ],
+        "scale": 0.998795,
+        "rotation": -0.005398
+       },
+       {
+        "time": 0.96,
+        "position": [
+         243.917905,
+         238.532192
+        ],
+        "scale": 0.999439,
+        "rotation": -0.006732
+       },
+       {
+        "time": 1,
+        "position": [
+         247.926989,
+         238.005716
+        ],
+        "scale": 0.999118,
+        "rotation": -0.007443
+       },
+       {
+        "time": 1.04,
+        "position": [
+         251.976174,
+         237.472164
+        ],
+        "scale": 0.99946,
+        "rotation": -0.007289
+       },
+       {
+        "time": 1.08,
+        "position": [
+         255.97571,
+         236.927233
+        ],
+        "scale": 0.998985,
+        "rotation": -0.006901
+       },
+       {
+        "time": 1.12,
+        "position": [
+         259.927312,
+         236.416861
+        ],
+        "scale": 0.999683,
+        "rotation": -0.006343
+       },
+       {
+        "time": 1.16,
+        "position": [
+         263.94779,
+         235.840893
+        ],
+        "scale": 0.998542,
+        "rotation": -0.005429
+       },
+       {
+        "time": 1.2,
+        "position": [
+         268.000305,
+         235.340066
+        ],
+        "scale": 0.999536,
+        "rotation": -0.003885
+       },
+       {
+        "time": 1.24,
+        "position": [
+         271.962008,
+         234.776543
+        ],
+        "scale": 0.998619,
+        "rotation": -0.002667
+       },
+       {
+        "time": 1.28,
+        "position": [
+         275.920768,
+         234.289248
+        ],
+        "scale": 0.999142,
+        "rotation": -0.001844
+       },
+       {
+        "time": 1.32,
+        "position": [
+         279.947604,
+         233.714908
+        ],
+        "scale": 0.998557,
+        "rotation": -0.000608
+       },
+       {
+        "time": 1.36,
+        "position": [
+         284.003337,
+         233.236593
+        ],
+        "scale": 0.999482,
+        "rotation": -0.000441
+       },
+       {
+        "time": 1.4,
+        "position": [
+         287.966052,
+         232.664638
+        ],
+        "scale": 0.998671,
+        "rotation": 0.004258
+       },
+       {
+        "time": 1.44,
+        "position": [
+         291.921429,
+         232.168424
+        ],
+        "scale": 0.999138,
+        "rotation": 0.017119
+       },
+       {
+        "time": 1.48,
+        "position": [
+         295.929229,
+         231.629583
+        ],
+        "scale": 0.998842,
+        "rotation": 0.049675
+       },
+       {
+        "time": 1.52,
+        "position": [
+         299.955895,
+         231.140284
+        ],
+        "scale": 0.998457,
+        "rotation": 0.094635
+       },
+       {
+        "time": 1.56,
+        "position": [
+         303.963247,
+         230.598475
+        ],
+        "scale": 0.998489,
+        "rotation": 0.151662
+       },
+       {
+        "time": 1.6,
+        "position": [
+         307.9371,
+         230.028916
+        ],
+        "scale": 0.999384,
+        "rotation": 0.189618
+       },
+       {
+        "time": 1.64,
+        "position": [
+         311.944122,
+         229.475613
+        ],
+        "scale": 0.998954,
+        "rotation": 0.195844
+       },
+       {
+        "time": 1.68,
+        "position": [
+         315.961478,
+         228.916913
+        ],
+        "scale": 0.998486,
+        "rotation": 0.18321
+       },
+       {
+        "time": 1.72,
+        "position": [
+         319.966398,
+         228.406321
+        ],
+        "scale": 0.998491,
+        "rotation": 0.147657
+       },
+       {
+        "time": 1.76,
+        "position": [
+         323.941228,
+         227.844106
+        ],
+        "scale": 0.999134,
+        "rotation": 0.101189
+       },
+       {
+        "time": 1.8,
+        "position": [
+         327.942293,
+         227.3307
+        ],
+        "scale": 0.99889,
+        "rotation": 0.047657
+       },
+       {
+        "time": 1.84,
+        "position": [
+         331.955542,
+         226.768841
+        ],
+        "scale": 0.998461,
+        "rotation": -0.005602
+       },
+       {
+        "time": 1.88,
+        "position": [
+         335.951441,
+         226.340273
+        ],
+        "scale": 0.998494,
+        "rotation": -0.047155
+       },
+       {
+        "time": 1.92,
+        "position": [
+         339.912363,
+         225.760131
+        ],
+        "scale": 0.99913,
+        "rotation": -0.070641
+       },
+       {
+        "time": 1.96,
+        "position": [
+         343.944483,
+         225.287672
+        ],
+        "scale": 0.998456,
+        "rotation": -0.076112
+       },
+       {
+        "time": 2,
+        "position": [
+         347.99516,
+         224.731101
+        ],
+        "scale": 0.999109,
+        "rotation": -0.07248
+       },
+       {
+        "time": 2.04,
+        "position": [
+         351.985547,
+         224.192671
+        ],
+        "scale": 0.998617,
+        "rotation": -0.061825
+       },
+       {
+        "time": 2.08,
+        "position": [
+         355.934525,
+         223.646449
+        ],
+        "scale": 0.998988,
+        "rotation": -0.043748
+       },
+       {
+        "time": 2.12,
+        "position": [
+         359.933845,
+         223.084856
+        ],
+        "scale": 0.998843,
+        "rotation": -0.024153
+       },
+       {
+        "time": 2.16,
+        "position": [
+         363.981263,
+         222.527261
+        ],
+        "scale": 0.999347,
+        "rotation": -0.003136
+       },
+       {
+        "time": 2.2,
+        "position": [
+         367.983263,
+         221.979701
+        ],
+        "scale": 0.998912,
+        "rotation": 0.015821
+       },
+       {
+        "time": 2.24,
+        "position": [
+         371.939376,
+         221.461866
+        ],
+        "scale": 0.999283,
+        "rotation": 0.029546
+       },
+       {
+        "time": 2.28,
+        "position": [
+         375.938111,
+         220.917006
+        ],
+        "scale": 0.998925,
+        "rotation": 0.038968
+       },
+       {
+        "time": 2.32,
+        "position": [
+         379.98839,
+         220.417339
+        ],
+        "scale": 0.999713,
+        "rotation": 0.041684
+       },
+       {
+        "time": 2.36,
+        "position": [
+         383.965773,
+         219.829878
+        ],
+        "scale": 0.998753,
+        "rotation": 0.035228
+       },
+       {
+        "time": 2.4,
+        "position": [
+         387.966808,
+         219.344581
+        ],
+        "scale": 0.999086,
+        "rotation": 0.019975
+       },
+       {
+        "time": 2.44,
+        "position": [
+         391.957571,
+         218.797172
+        ],
+        "scale": 0.998545,
+        "rotation": 0.003048
+       },
+       {
+        "time": 2.48,
+        "position": [
+         396.00564,
+         218.298427
+        ],
+        "scale": 0.99965,
+        "rotation": -0.012367
+       },
+       {
+        "time": 2.52,
+        "position": [
+         399.998725,
+         217.709446
+        ],
+        "scale": 0.999105,
+        "rotation": -0.022686
+       },
+       {
+        "time": 2.56,
+        "position": [
+         403.935658,
+         217.234486
+        ],
+        "scale": 0.999852,
+        "rotation": -0.027538
+       },
+       {
+        "time": 2.6,
+        "position": [
+         407.95931,
+         216.666453
+        ],
+        "scale": 0.998811,
+        "rotation": -0.025648
+       },
+       {
+        "time": 2.64,
+        "position": [
+         412.007156,
+         216.151301
+        ],
+        "scale": 0.999267,
+        "rotation": -0.021752
+       },
+       {
+        "time": 2.68,
+        "position": [
+         415.978734,
+         215.588791
+        ],
+        "scale": 0.998524,
+        "rotation": -0.013712
+       },
+       {
+        "time": 2.72,
+        "position": [
+         419.957889,
+         215.060212
+        ],
+        "scale": 0.998885,
+        "rotation": -0.005266
+       },
+       {
+        "time": 2.76,
+        "position": [
+         423.984745,
+         214.535948
+        ],
+        "scale": 0.998504,
+        "rotation": 0.002234
+       },
+       {
+        "time": 2.8,
+        "position": [
+         428.025077,
+         214.022539
+        ],
+        "scale": 0.999174,
+        "rotation": 0.007582
+       },
+       {
+        "time": 2.84,
+        "position": [
+         432.015275,
+         213.461775
+        ],
+        "scale": 0.999135,
+        "rotation": 0.010947
+       },
+       {
+        "time": 2.88,
+        "position": [
+         435.976669,
+         212.915086
+        ],
+        "scale": 0.999684,
+        "rotation": 0.01253
+       },
+       {
+        "time": 2.92,
+        "position": [
+         439.967733,
+         212.404796
+        ],
+        "scale": 0.999239,
+        "rotation": 0.012058
+       },
+       {
+        "time": 2.96,
+        "position": [
+         444.004424,
+         211.849837
+        ],
+        "scale": 0.999287,
+        "rotation": 0.010209
+       }
+      ]
+     ]
+    },
+    "confidence": [
+     1,
+     0.999,
+     0.999,
+     0.999,
+     0.999,
+     0.999,
+     0.998,
+     0.999,
+     0.999,
+     0.999,
+     0.998,
+     0.998,
+     0.999,
+     0.999,
+     0.998,
+     1,
+     0.999,
+     0.999,
+     0.998,
+     0.999,
+     0.999,
+     0.999,
+     0.998,
+     0.999,
+     0.999,
+     0.999,
+     0.998,
+     0.998,
+     0.997,
+     0.993,
+     0.999,
+     0.998,
+     0.999,
+     0.998,
+     0.999,
+     0.999,
+     0.999,
+     0.983,
+     0.98,
+     0.981,
+     0.975,
+     0.974,
+     0.972,
+     0.999,
+     0.999,
+     0.999,
+     0.998,
+     0.999,
+     0.999,
+     0.999,
+     0.966,
+     0.962,
+     0.966,
+     0.964,
+     0.966,
+     0.965,
+     0.967,
+     0.966,
+     0.967,
+     0.967,
+     0.971,
+     0.972,
+     0.97,
+     0.974,
+     0.973
+    ],
+    "lowConfidence": []
+   }
+  },
+  {
+   "arguments": [
+    "probe",
+    "/media/moving.mp4",
+    "--frames",
+    "--json"
+   ],
+   "output": {
+    "probe": "0.1.0",
+    "kind": "video",
+    "size": [
+     640,
+     360
+    ],
+    "duration": 3,
+    "fps": 25,
+    "alpha": false,
+    "colorSpace": {
+     "name": "srgb",
+     "primaries": 1,
+     "transfer": 13,
+     "matrix": 1,
+     "bitDepth": 8,
+     "hdr": false,
+     "conversion": "none"
+    },
+    "audio": {
+     "channels": 2,
+     "sampleRate": 48000
+    },
+    "pages": null,
+    "frames": [
+     0,
+     0.04,
+     0.08,
+     0.12,
+     0.16,
+     0.2,
+     0.24,
+     0.28,
+     0.32,
+     0.36,
+     0.4,
+     0.44,
+     0.48,
+     0.52,
+     0.56,
+     0.6,
+     0.64,
+     0.68,
+     0.72,
+     0.76,
+     0.8,
+     0.84,
+     0.88,
+     0.92,
+     0.96,
+     1,
+     1.04,
+     1.08,
+     1.12,
+     1.16,
+     1.2,
+     1.24,
+     1.28,
+     1.32,
+     1.36,
+     1.4,
+     1.44,
+     1.48,
+     1.52,
+     1.56,
+     1.6,
+     1.64,
+     1.68,
+     1.72,
+     1.76,
+     1.8,
+     1.84,
+     1.88,
+     1.92,
+     1.96,
+     2,
+     2.04,
+     2.08,
+     2.12,
+     2.16,
+     2.2,
+     2.24,
+     2.28,
+     2.32,
+     2.36,
+     2.4,
+     2.44,
+     2.48,
+     2.52,
+     2.56,
+     2.6,
+     2.64,
+     2.68,
+     2.72,
+     2.76,
+     2.8,
+     2.84,
+     2.88,
+     2.92,
+     2.96
+    ]
+   }
+  }
+ ],
+ "text_target": [],
+ "clip_target": [
+  {
+   "arguments": [
+    "timeline",
+    "<document>",
+    "--json"
+   ],
+   "output": {
+    "timeline": "0.1.0",
+    "duration": 3,
+    "storyline": [
+     {
+      "place": "storyline[0]#shot",
+      "id": "shot",
+      "kind": "video",
+      "media": "/media/moving.mp4",
+      "page": null,
+      "edit": [
+       0,
+       3
+      ],
+      "drawn": [
+       0,
+       3
+      ],
+      "clip": [
+       0,
+       3
+      ],
+      "sound": [
+       0,
+       3
+      ],
+      "speed": 1,
+      "timeRemap": false,
+      "transition": null,
+      "fps": null,
+      "instant": 0,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "output",
+       "clip": null
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      }
+     }
+    ],
+    "clips": [
+     {
+      "place": "storyline[0]#shot.connected[0]#b",
+      "id": "b",
+      "kind": "rect",
+      "media": null,
+      "page": null,
+      "visible": [
+       0.4,
+       2
+      ],
+      "uncovered": [],
+      "held": [],
+      "sound": null,
+      "lane": 1,
+      "storyline": "storyline[0]#shot",
+      "parent": "storyline[0]#shot",
+      "animation": null,
+      "fps": null,
+      "instant": 0.4,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      }
+     },
+     {
+      "place": "storyline[0]#shot.connected[1]",
+      "id": null,
+      "kind": "rect",
+      "media": null,
+      "page": null,
+      "visible": [
+       0.4,
+       2
+      ],
+      "uncovered": [],
+      "held": [],
+      "sound": null,
+      "lane": 1,
+      "storyline": "storyline[0]#shot",
+      "parent": "storyline[0]#shot",
+      "animation": null,
+      "fps": null,
+      "instant": 0.4,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      }
+     }
+    ]
+   }
+  },
+  {
+   "arguments": [
+    "timeline",
+    "<document>",
+    "--at",
+    "0.4",
+    "--json"
+   ],
+   "output": {
+    "timeline": "0.1.0",
+    "duration": 3,
+    "time": 0.4,
+    "storyline": [
+     {
+      "place": "storyline[0]#shot",
+      "id": "shot",
+      "kind": "video",
+      "media": "/media/moving.mp4",
+      "page": null,
+      "edit": [
+       0,
+       3
+      ],
+      "drawn": [
+       0,
+       3
+      ],
+      "clip": [
+       0,
+       3
+      ],
+      "sound": [
+       0,
+       3
+      ],
+      "speed": 1,
+      "timeRemap": false,
+      "transition": null,
+      "fps": null,
+      "instant": 0,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "output",
+       "clip": null
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      },
+      "clipTime": 0.4,
+      "mediaTime": 0.4,
+      "frameBlend": null,
+      "box": {
+       "rect": [
+        0,
+        0,
+        640,
+        360
+       ],
+       "quad": [
+        [
+         0,
+         0
+        ],
+        [
+         640,
+         0
+        ],
+        [
+         640,
+         360
+        ],
+        [
+         0,
+         360
+        ]
+       ]
+      },
+      "masks": []
+     }
+    ],
+    "clips": [
+     {
+      "place": "storyline[0]#shot.connected[0]#b",
+      "id": "b",
+      "kind": "rect",
+      "media": null,
+      "page": null,
+      "visible": [
+       0.4,
+       2
+      ],
+      "uncovered": [],
+      "held": [],
+      "sound": null,
+      "lane": 1,
+      "storyline": "storyline[0]#shot",
+      "parent": "storyline[0]#shot",
+      "animation": null,
+      "fps": null,
+      "instant": 0.4,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      },
+      "mediaTime": null,
+      "frameBlend": null,
+      "box": {
+       "rect": [
+        124,
+        202,
+        128,
+        88
+       ],
+       "quad": [
+        [
+         124,
+         202
+        ],
+        [
+         252,
+         202
+        ],
+        [
+         252,
+         290
+        ],
+        [
+         124,
+         290
+        ]
+       ]
+      },
+      "masks": []
+     },
+     {
+      "place": "storyline[0]#shot.connected[1]",
+      "id": null,
+      "kind": "rect",
+      "media": null,
+      "page": null,
+      "visible": [
+       0.4,
+       2
+      ],
+      "uncovered": [],
+      "held": [],
+      "sound": null,
+      "lane": 1,
+      "storyline": "storyline[0]#shot",
+      "parent": "storyline[0]#shot",
+      "animation": null,
+      "fps": null,
+      "instant": 0.4,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      },
+      "mediaTime": null,
+      "frameBlend": null,
+      "box": {
+       "rect": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "quad": [
+        [
+         0,
+         0
+        ],
+        [
+         10,
+         0
+        ],
+        [
+         10,
+         10
+        ],
+        [
+         0,
+         10
+        ]
+       ]
+      },
+      "masks": []
+     }
+    ]
+   }
+  },
+  {
+   "arguments": [
+    "tracking/track",
+    "/media/moving.mp4",
+    "--at",
+    "0.4",
+    "--quad",
+    "[[124, 202], [252, 202], [252, 290], [124, 290]]",
+    "--to",
+    "0",
+    "--print",
+    "report"
+   ],
+   "output": {
+    "motion": {
+     "time": 0.4,
+     "spans": [
+      [
+       {
+        "time": 0,
+        "position": [
+         147.919225,
+         251.33061
+        ],
+        "scale": 0.999575,
+        "rotation": -0.003399
+       },
+       {
+        "time": 0.04,
+        "position": [
+         151.963208,
+         250.768933
+        ],
+        "scale": 0.998725,
+        "rotation": -0.005224
+       },
+       {
+        "time": 0.08,
+        "position": [
+         155.990792,
+         250.271075
+        ],
+        "scale": 0.999354,
+        "rotation": -0.007396
+       },
+       {
+        "time": 0.12,
+        "position": [
+         159.947622,
+         249.706515
+        ],
+        "scale": 0.998802,
+        "rotation": -0.008777
+       },
+       {
+        "time": 0.16,
+        "position": [
+         163.917841,
+         249.214957
+        ],
+        "scale": 0.999621,
+        "rotation": -0.010172
+       },
+       {
+        "time": 0.2,
+        "position": [
+         167.95966,
+         248.664884
+        ],
+        "scale": 0.99889,
+        "rotation": -0.009351
+       },
+       {
+        "time": 0.24,
+        "position": [
+         171.989716,
+         248.148133
+        ],
+        "scale": 0.999686,
+        "rotation": -0.00821
+       },
+       {
+        "time": 0.28,
+        "position": [
+         175.940785,
+         247.587089
+        ],
+        "scale": 0.998956,
+        "rotation": -0.005014
+       },
+       {
+        "time": 0.32,
+        "position": [
+         179.917047,
+         247.100723
+        ],
+        "scale": 0.999488,
+        "rotation": -0.002609
+       },
+       {
+        "time": 0.36,
+        "position": [
+         183.95394,
+         246.53923
+        ],
+        "scale": 0.998779,
+        "rotation": -0.000831
+       },
+       {
+        "time": 0.4,
+        "position": [
+         188,
+         246
+        ],
+        "scale": 1,
+        "rotation": 0
+       }
+      ]
+     ]
+    },
+    "confidence": [
+     0.998,
+     0.999,
+     0.998,
+     0.999,
+     0.998,
+     0.999,
+     0.999,
+     0.999,
+     0.999,
+     0.999,
+     1
+    ],
+    "lowConfidence": []
+   }
+  },
+  {
+   "arguments": [
+    "tracking/track",
+    "/media/moving.mp4",
+    "--at",
+    "0.4",
+    "--quad",
+    "[[124, 202], [252, 202], [252, 290], [124, 290]]",
+    "--to",
+    "2.96",
+    "--print",
+    "report"
+   ],
+   "output": {
+    "motion": {
+     "time": 0.4,
+     "spans": [
+      [
+       {
+        "time": 0.4,
+        "position": [
+         188,
+         246
+        ],
+        "scale": 1,
+        "rotation": 0
+       },
+       {
+        "time": 0.44,
+        "position": [
+         191.961739,
+         245.47084
+        ],
+        "scale": 0.998771,
+        "rotation": -0.002169
+       },
+       {
+        "time": 0.48,
+        "position": [
+         195.945652,
+         244.92369
+        ],
+        "scale": 0.998724,
+        "rotation": -0.004502
+       },
+       {
+        "time": 0.52,
+        "position": [
+         199.945856,
+         244.407847
+        ],
+        "scale": 0.998813,
+        "rotation": -0.006582
+       },
+       {
+        "time": 0.56,
+        "position": [
+         203.971149,
+         243.848449
+        ],
+        "scale": 0.999348,
+        "rotation": -0.008047
+       },
+       {
+        "time": 0.6,
+        "position": [
+         207.967404,
+         243.336849
+        ],
+        "scale": 0.999063,
+        "rotation": -0.009163
+       },
+       {
+        "time": 0.64,
+        "position": [
+         211.9214,
+         242.780017
+        ],
+        "scale": 0.999617,
+        "rotation": -0.009521
+       },
+       {
+        "time": 0.68,
+        "position": [
+         215.944025,
+         242.305061
+        ],
+        "scale": 0.998893,
+        "rotation": -0.009138
+       },
+       {
+        "time": 0.72,
+        "position": [
+         219.981693,
+         241.704995
+        ],
+        "scale": 0.999313,
+        "rotation": -0.007025
+       },
+       {
+        "time": 0.76,
+        "position": [
+         223.959718,
+         241.238484
+        ],
+        "scale": 0.998826,
+        "rotation": -0.004489
+       },
+       {
+        "time": 0.8,
+        "position": [
+         227.898499,
+         240.65977
+        ],
+        "scale": 0.999852,
+        "rotation": -0.00194
+       },
+       {
+        "time": 0.84,
+        "position": [
+         231.944595,
+         240.209715
+        ],
+        "scale": 0.998851,
+        "rotation": -0.001624
+       },
+       {
+        "time": 0.88,
+        "position": [
+         235.998373,
+         239.60135
+        ],
+        "scale": 0.999448,
+        "rotation": -0.003487
+       },
+       {
+        "time": 0.92,
+        "position": [
+         239.968958,
+         239.074558
+        ],
+        "scale": 0.998795,
+        "rotation": -0.005398
+       },
+       {
+        "time": 0.96,
+        "position": [
+         243.917905,
+         238.532192
+        ],
+        "scale": 0.999439,
+        "rotation": -0.006732
+       },
+       {
+        "time": 1,
+        "position": [
+         247.926989,
+         238.005716
+        ],
+        "scale": 0.999118,
+        "rotation": -0.007443
+       },
+       {
+        "time": 1.04,
+        "position": [
+         251.976174,
+         237.472164
+        ],
+        "scale": 0.99946,
+        "rotation": -0.007289
+       },
+       {
+        "time": 1.08,
+        "position": [
+         255.97571,
+         236.927233
+        ],
+        "scale": 0.998985,
+        "rotation": -0.006901
+       },
+       {
+        "time": 1.12,
+        "position": [
+         259.927312,
+         236.416861
+        ],
+        "scale": 0.999683,
+        "rotation": -0.006343
+       },
+       {
+        "time": 1.16,
+        "position": [
+         263.94779,
+         235.840893
+        ],
+        "scale": 0.998542,
+        "rotation": -0.005429
+       },
+       {
+        "time": 1.2,
+        "position": [
+         268.000305,
+         235.340066
+        ],
+        "scale": 0.999536,
+        "rotation": -0.003885
+       },
+       {
+        "time": 1.24,
+        "position": [
+         271.962008,
+         234.776543
+        ],
+        "scale": 0.998619,
+        "rotation": -0.002667
+       },
+       {
+        "time": 1.28,
+        "position": [
+         275.920768,
+         234.289248
+        ],
+        "scale": 0.999142,
+        "rotation": -0.001844
+       },
+       {
+        "time": 1.32,
+        "position": [
+         279.947604,
+         233.714908
+        ],
+        "scale": 0.998557,
+        "rotation": -0.000608
+       },
+       {
+        "time": 1.36,
+        "position": [
+         284.003337,
+         233.236593
+        ],
+        "scale": 0.999482,
+        "rotation": -0.000441
+       },
+       {
+        "time": 1.4,
+        "position": [
+         287.966052,
+         232.664638
+        ],
+        "scale": 0.998671,
+        "rotation": 0.004258
+       },
+       {
+        "time": 1.44,
+        "position": [
+         291.921429,
+         232.168424
+        ],
+        "scale": 0.999138,
+        "rotation": 0.017119
+       },
+       {
+        "time": 1.48,
+        "position": [
+         295.929229,
+         231.629583
+        ],
+        "scale": 0.998842,
+        "rotation": 0.049675
+       },
+       {
+        "time": 1.52,
+        "position": [
+         299.955895,
+         231.140284
+        ],
+        "scale": 0.998457,
+        "rotation": 0.094635
+       },
+       {
+        "time": 1.56,
+        "position": [
+         303.963247,
+         230.598475
+        ],
+        "scale": 0.998489,
+        "rotation": 0.151662
+       },
+       {
+        "time": 1.6,
+        "position": [
+         307.9371,
+         230.028916
+        ],
+        "scale": 0.999384,
+        "rotation": 0.189618
+       },
+       {
+        "time": 1.64,
+        "position": [
+         311.944122,
+         229.475613
+        ],
+        "scale": 0.998954,
+        "rotation": 0.195844
+       },
+       {
+        "time": 1.68,
+        "position": [
+         315.961478,
+         228.916913
+        ],
+        "scale": 0.998486,
+        "rotation": 0.18321
+       },
+       {
+        "time": 1.72,
+        "position": [
+         319.966398,
+         228.406321
+        ],
+        "scale": 0.998491,
+        "rotation": 0.147657
+       },
+       {
+        "time": 1.76,
+        "position": [
+         323.941228,
+         227.844106
+        ],
+        "scale": 0.999134,
+        "rotation": 0.101189
+       },
+       {
+        "time": 1.8,
+        "position": [
+         327.942293,
+         227.3307
+        ],
+        "scale": 0.99889,
+        "rotation": 0.047657
+       },
+       {
+        "time": 1.84,
+        "position": [
+         331.955542,
+         226.768841
+        ],
+        "scale": 0.998461,
+        "rotation": -0.005602
+       },
+       {
+        "time": 1.88,
+        "position": [
+         335.951441,
+         226.340273
+        ],
+        "scale": 0.998494,
+        "rotation": -0.047155
+       },
+       {
+        "time": 1.92,
+        "position": [
+         339.912363,
+         225.760131
+        ],
+        "scale": 0.99913,
+        "rotation": -0.070641
+       },
+       {
+        "time": 1.96,
+        "position": [
+         343.944483,
+         225.287672
+        ],
+        "scale": 0.998456,
+        "rotation": -0.076112
+       },
+       {
+        "time": 2,
+        "position": [
+         347.99516,
+         224.731101
+        ],
+        "scale": 0.999109,
+        "rotation": -0.07248
+       },
+       {
+        "time": 2.04,
+        "position": [
+         351.985547,
+         224.192671
+        ],
+        "scale": 0.998617,
+        "rotation": -0.061825
+       },
+       {
+        "time": 2.08,
+        "position": [
+         355.934525,
+         223.646449
+        ],
+        "scale": 0.998988,
+        "rotation": -0.043748
+       },
+       {
+        "time": 2.12,
+        "position": [
+         359.933845,
+         223.084856
+        ],
+        "scale": 0.998843,
+        "rotation": -0.024153
+       },
+       {
+        "time": 2.16,
+        "position": [
+         363.981263,
+         222.527261
+        ],
+        "scale": 0.999347,
+        "rotation": -0.003136
+       },
+       {
+        "time": 2.2,
+        "position": [
+         367.983263,
+         221.979701
+        ],
+        "scale": 0.998912,
+        "rotation": 0.015821
+       },
+       {
+        "time": 2.24,
+        "position": [
+         371.939376,
+         221.461866
+        ],
+        "scale": 0.999283,
+        "rotation": 0.029546
+       },
+       {
+        "time": 2.28,
+        "position": [
+         375.938111,
+         220.917006
+        ],
+        "scale": 0.998925,
+        "rotation": 0.038968
+       },
+       {
+        "time": 2.32,
+        "position": [
+         379.98839,
+         220.417339
+        ],
+        "scale": 0.999713,
+        "rotation": 0.041684
+       },
+       {
+        "time": 2.36,
+        "position": [
+         383.965773,
+         219.829878
+        ],
+        "scale": 0.998753,
+        "rotation": 0.035228
+       },
+       {
+        "time": 2.4,
+        "position": [
+         387.966808,
+         219.344581
+        ],
+        "scale": 0.999086,
+        "rotation": 0.019975
+       },
+       {
+        "time": 2.44,
+        "position": [
+         391.957571,
+         218.797172
+        ],
+        "scale": 0.998545,
+        "rotation": 0.003048
+       },
+       {
+        "time": 2.48,
+        "position": [
+         396.00564,
+         218.298427
+        ],
+        "scale": 0.99965,
+        "rotation": -0.012367
+       },
+       {
+        "time": 2.52,
+        "position": [
+         399.998725,
+         217.709446
+        ],
+        "scale": 0.999105,
+        "rotation": -0.022686
+       },
+       {
+        "time": 2.56,
+        "position": [
+         403.935658,
+         217.234486
+        ],
+        "scale": 0.999852,
+        "rotation": -0.027538
+       },
+       {
+        "time": 2.6,
+        "position": [
+         407.95931,
+         216.666453
+        ],
+        "scale": 0.998811,
+        "rotation": -0.025648
+       },
+       {
+        "time": 2.64,
+        "position": [
+         412.007156,
+         216.151301
+        ],
+        "scale": 0.999267,
+        "rotation": -0.021752
+       },
+       {
+        "time": 2.68,
+        "position": [
+         415.978734,
+         215.588791
+        ],
+        "scale": 0.998524,
+        "rotation": -0.013712
+       },
+       {
+        "time": 2.72,
+        "position": [
+         419.957889,
+         215.060212
+        ],
+        "scale": 0.998885,
+        "rotation": -0.005266
+       },
+       {
+        "time": 2.76,
+        "position": [
+         423.984745,
+         214.535948
+        ],
+        "scale": 0.998504,
+        "rotation": 0.002234
+       },
+       {
+        "time": 2.8,
+        "position": [
+         428.025077,
+         214.022539
+        ],
+        "scale": 0.999174,
+        "rotation": 0.007582
+       },
+       {
+        "time": 2.84,
+        "position": [
+         432.015275,
+         213.461775
+        ],
+        "scale": 0.999135,
+        "rotation": 0.010947
+       },
+       {
+        "time": 2.88,
+        "position": [
+         435.976669,
+         212.915086
+        ],
+        "scale": 0.999684,
+        "rotation": 0.01253
+       },
+       {
+        "time": 2.92,
+        "position": [
+         439.967733,
+         212.404796
+        ],
+        "scale": 0.999239,
+        "rotation": 0.012058
+       },
+       {
+        "time": 2.96,
+        "position": [
+         444.004424,
+         211.849837
+        ],
+        "scale": 0.999287,
+        "rotation": 0.010209
+       }
+      ]
+     ]
+    },
+    "confidence": [
+     1,
+     0.999,
+     0.999,
+     0.999,
+     0.999,
+     0.999,
+     0.998,
+     0.999,
+     0.999,
+     0.999,
+     0.998,
+     0.998,
+     0.999,
+     0.999,
+     0.998,
+     1,
+     0.999,
+     0.999,
+     0.998,
+     0.999,
+     0.999,
+     0.999,
+     0.998,
+     0.999,
+     0.999,
+     0.999,
+     0.998,
+     0.998,
+     0.997,
+     0.993,
+     0.999,
+     0.998,
+     0.999,
+     0.998,
+     0.999,
+     0.999,
+     0.999,
+     0.983,
+     0.98,
+     0.981,
+     0.975,
+     0.974,
+     0.972,
+     0.999,
+     0.999,
+     0.999,
+     0.998,
+     0.999,
+     0.999,
+     0.999,
+     0.966,
+     0.962,
+     0.966,
+     0.964,
+     0.966,
+     0.965,
+     0.967,
+     0.966,
+     0.967,
+     0.967,
+     0.971,
+     0.972,
+     0.97,
+     0.974,
+     0.973
+    ],
+    "lowConfidence": []
+   }
+  },
+  {
+   "arguments": [
+    "probe",
+    "/media/moving.mp4",
+    "--frames",
+    "--json"
+   ],
+   "output": {
+    "probe": "0.1.0",
+    "kind": "video",
+    "size": [
+     640,
+     360
+    ],
+    "duration": 3,
+    "fps": 25,
+    "alpha": false,
+    "colorSpace": {
+     "name": "srgb",
+     "primaries": 1,
+     "transfer": 13,
+     "matrix": 1,
+     "bitDepth": 8,
+     "hdr": false,
+     "conversion": "none"
+    },
+    "audio": {
+     "channels": 2,
+     "sampleRate": 48000
+    },
+    "pages": null,
+    "frames": [
+     0,
+     0.04,
+     0.08,
+     0.12,
+     0.16,
+     0.2,
+     0.24,
+     0.28,
+     0.32,
+     0.36,
+     0.4,
+     0.44,
+     0.48,
+     0.52,
+     0.56,
+     0.6,
+     0.64,
+     0.68,
+     0.72,
+     0.76,
+     0.8,
+     0.84,
+     0.88,
+     0.92,
+     0.96,
+     1,
+     1.04,
+     1.08,
+     1.12,
+     1.16,
+     1.2,
+     1.24,
+     1.28,
+     1.32,
+     1.36,
+     1.4,
+     1.44,
+     1.48,
+     1.52,
+     1.56,
+     1.6,
+     1.64,
+     1.68,
+     1.72,
+     1.76,
+     1.8,
+     1.84,
+     1.88,
+     1.92,
+     1.96,
+     2,
+     2.04,
+     2.08,
+     2.12,
+     2.16,
+     2.2,
+     2.24,
+     2.28,
+     2.32,
+     2.36,
+     2.4,
+     2.44,
+     2.48,
+     2.52,
+     2.56,
+     2.6,
+     2.64,
+     2.68,
+     2.72,
+     2.76,
+     2.8,
+     2.84,
+     2.88,
+     2.92,
+     2.96
+    ]
+   }
+  }
+ ],
+ "bad_key": [],
+ "pin_output": [
+  {
+   "arguments": [
+    "timeline",
+    "<document>",
+    "--json"
+   ],
+   "output": {
+    "timeline": "0.1.0",
+    "duration": 3,
+    "storyline": [
+     {
+      "place": "storyline[0]#shot",
+      "id": "shot",
+      "kind": "video",
+      "media": "/media/moving.mp4",
+      "page": null,
+      "edit": [
+       0,
+       3
+      ],
+      "drawn": [
+       0,
+       3
+      ],
+      "clip": [
+       0,
+       3
+      ],
+      "sound": [
+       0,
+       3
+      ],
+      "speed": 1,
+      "timeRemap": false,
+      "transition": null,
+      "fps": null,
+      "instant": 0,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "output",
+       "clip": null
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": null
+     }
+    ],
+    "clips": []
+   }
+  }
+ ],
+ "title_mask": [
+  {
+   "arguments": [
+    "timeline",
+    "<document>",
+    "--json"
+   ],
+   "output": {
+    "timeline": "0.1.0",
+    "duration": 3,
+    "storyline": [
+     {
+      "place": "storyline[0]#shot",
+      "id": "shot",
+      "kind": "video",
+      "media": "/media/moving.mp4",
+      "page": null,
+      "edit": [
+       0,
+       3
+      ],
+      "drawn": [
+       0,
+       3
+      ],
+      "clip": [
+       0,
+       3
+      ],
+      "sound": [
+       0,
+       3
+      ],
+      "speed": 1,
+      "timeRemap": false,
+      "transition": null,
+      "fps": null,
+      "instant": 0,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "output",
+       "clip": null
+      },
+      "ownSpace": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      }
+     }
+    ],
+    "clips": [
+     {
+      "place": "storyline[0]#shot.connected[0]#label",
+      "id": "label",
+      "kind": "title",
+      "media": null,
+      "page": null,
+      "visible": [
+       0.4,
+       2
+      ],
+      "uncovered": [],
+      "held": [],
+      "sound": null,
+      "lane": 1,
+      "storyline": "storyline[0]#shot",
+      "parent": "storyline[0]#shot",
+      "animation": null,
+      "fps": null,
+      "instant": 0.4,
+      "clock": {
+       "clip": "storyline[0]#shot",
+       "origin": 0,
+       "speed": 1
+      },
+      "space": {
+       "kind": "media",
+       "clip": "storyline[0]#shot"
+      },
+      "ownSpace": {
+       "kind": "text",
+       "clip": "storyline[0]#shot.connected[0]#label"
+      },
+      "motion": {
+       "clip": "storyline[0]#shot",
+       "first": 0,
+       "last": 2.96
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

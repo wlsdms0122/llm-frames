@@ -1,0 +1,6 @@
+{
+  "engine": "^0.1",
+  "name": "Text",
+  "version": "0.1.0",
+  "description": "Text made from values: counter fills requests for a number that counts up or down on screen"
+}

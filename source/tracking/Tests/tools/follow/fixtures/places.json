@@ -1,0 +1,328 @@
+{
+  "unparented": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "shot",
+        "kind": "media",
+        "media": "/media/moving.mp4"
+      }
+    ],
+    "clips": [
+      {
+        "kind": "rect",
+        "fill": "#3DDC84",
+        "area": [
+          10,
+          10,
+          50,
+          50
+        ],
+        "at": [
+          0,
+          1
+        ],
+        "motion": {
+          "tool": "tracking/follow",
+          "target": "area"
+        }
+      }
+    ]
+  },
+  "no_target": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "shot",
+        "kind": "media",
+        "media": "/media/moving.mp4",
+        "connected": [
+          {
+            "parent": "shot",
+            "kind": "title",
+            "text": "Card",
+            "style": "subtitle",
+            "position": [
+              188,
+              190
+            ],
+            "at": [
+              0.4,
+              2
+            ],
+            "motion": {
+              "tool": "tracking/follow",
+              "target": "area"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "two_targets": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "shot",
+        "kind": "media",
+        "media": "/media/moving.mp4",
+        "crop": [
+          124,
+          202,
+          128,
+          88
+        ],
+        "mask": {
+          "kind": "rect",
+          "area": [
+            124,
+            202,
+            128,
+            88
+          ]
+        },
+        "motion": {
+          "tool": "tracking/follow",
+          "target": "area"
+        }
+      }
+    ]
+  },
+  "keyframed": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "shot",
+        "kind": "media",
+        "media": "/media/moving.mp4",
+        "connected": [
+          {
+            "parent": "shot",
+            "kind": "rect",
+            "fill": "#3DDC84",
+            "at": [
+              0.4,
+              2
+            ],
+            "keyframes": [
+              {
+                "at": 0.4,
+                "area": [
+                  124,
+                  202,
+                  128,
+                  88
+                ]
+              },
+              {
+                "at": 1,
+                "area": [
+                  200,
+                  196,
+                  128,
+                  88
+                ]
+              }
+            ],
+            "motion": {
+              "tool": "tracking/follow",
+              "target": "area"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "text_target": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "shot",
+        "kind": "media",
+        "media": "/media/moving.mp4",
+        "connected": [
+          {
+            "parent": "shot",
+            "kind": "rect",
+            "fill": "#3DDC84",
+            "at": [
+              0.4,
+              2
+            ],
+            "area": [
+              124,
+              202,
+              128,
+              88
+            ],
+            "motion": {
+              "tool": "tracking/follow",
+              "target": {
+                "tool": "ocr/find-text",
+                "text": "Total"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "clip_target": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "shot",
+        "kind": "media",
+        "media": "/media/moving.mp4",
+        "connected": [
+          {
+            "parent": "shot",
+            "kind": "rect",
+            "fill": "#3DDC84",
+            "at": [
+              0.4,
+              2
+            ],
+            "id": "b",
+            "area": [
+              124,
+              202,
+              128,
+              88
+            ]
+          },
+          {
+            "parent": "shot",
+            "kind": "rect",
+            "fill": "#3DDC84",
+            "at": [
+              0.4,
+              2
+            ],
+            "area": [
+              0,
+              0,
+              10,
+              10
+            ],
+            "motion": {
+              "tool": "tracking/follow",
+              "target": {
+                "clip": "b"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "bad_key": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "shot",
+        "kind": "media",
+        "media": "/media/moving.mp4",
+        "connected": [
+          {
+            "parent": "shot",
+            "kind": "rect",
+            "fill": "#3DDC84",
+            "at": [
+              0.4,
+              2
+            ],
+            "area": [
+              124,
+              202,
+              128,
+              88
+            ],
+            "motion": {
+              "tool": "tracking/follow",
+              "target": [
+                124,
+                202,
+                128,
+                88
+              ],
+              "padding": 4
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "pin_output": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "shot",
+        "kind": "media",
+        "media": "/media/moving.mp4",
+        "cornerPin": [
+          [
+            0,
+            0
+          ],
+          [
+            640,
+            0
+          ],
+          [
+            640,
+            360
+          ],
+          [
+            0,
+            360
+          ]
+        ],
+        "motion": {
+          "tool": "tracking/follow",
+          "target": "cornerPin"
+        }
+      }
+    ]
+  },
+  "title_mask": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "shot",
+        "kind": "media",
+        "media": "/media/moving.mp4",
+        "connected": [
+          {
+            "id": "label",
+            "at": [
+              0.4,
+              2
+            ],
+            "parent": "shot",
+            "kind": "title",
+            "text": "Card",
+            "style": "subtitle",
+            "position": [
+              188,
+              190
+            ],
+            "mask": {
+              "kind": "rect",
+              "area": [
+                0,
+                0,
+                40,
+                20
+              ]
+            },
+            "motion": {
+              "tool": "tracking/follow",
+              "target": "mask"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

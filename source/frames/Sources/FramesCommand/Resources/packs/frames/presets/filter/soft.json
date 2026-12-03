@@ -1,0 +1,6 @@
+{
+  "description": "Highlights glow softly.",
+  "ops": [
+    { "kind": "bloom", "amount": 0.5, "radius": 12 }
+  ]
+}

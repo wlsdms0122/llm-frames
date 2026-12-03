@@ -1,0 +1,4 @@
+{
+  "description": "Fills each text/counter request, standing where media does, with a compound clip of titles that count from one number to another",
+  "run": "counter"
+}

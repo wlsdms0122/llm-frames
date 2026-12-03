@@ -1,0 +1,132 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1206, user-scalable=no">
+<style>
+html, body { margin: 0; overflow: hidden; background: #fff; font-family: -apple-system, "Helvetica Neue", sans-serif; }
+#content { position: absolute; left: 0; top: 0; width: 1120px; will-change: transform; }
+.row { position: relative; height: 130px; border-bottom: 1px solid #ddd; box-sizing: border-box; }
+.icon { position: absolute; left: 40px; top: 25px; width: 80px; height: 80px; border-radius: 18px; }
+.title { position: absolute; left: 150px; top: 22px; font-size: 40px; font-weight: 600; color: #111; white-space: nowrap; }
+.subtitle { position: absolute; left: 150px; top: 74px; font-size: 30px; color: #888; white-space: nowrap; }
+.value { position: absolute; right: 90px; top: 40px; font-size: 36px; color: #8e8e93; }
+.chevron { position: absolute; right: 40px; top: 32px; font-size: 44px; color: #c4c4c7; }
+#spinner { position: fixed; right: 13px; top: 150px; width: 60px; height: 60px; border-radius: 30px; border: 8px solid #3478f6; border-top-color: transparent; box-sizing: border-box; }
+#code { position: fixed; right: 0; top: 260px; width: 86px; background: #fff; }
+#code div { width: 70px; height: 40px; margin: 0 8px 4px 8px; }
+</style>
+</head>
+<body>
+<div id="content"></div>
+<div id="code"></div>
+<div id="spinner"></div>
+<script>
+// The offset of the content in pixels and the phase are drawn each frame as a barcode on the right: a black bar, then
+// 14 bits of the offset and 4 bits of the phase, most significant first, black for 1, then their complements.
+const words = ["Airplane Mode", "Wi-Fi", "Bluetooth", "Cellular", "Personal Hotspot", "Notifications", "Sounds",
+  "Focus", "Screen Time", "General", "Control Center", "Display", "Accessibility", "Wallpaper", "Siri", "Face ID",
+  "Emergency SOS", "Battery", "Privacy", "App Store", "Wallet", "Passwords", "Mail", "Contacts", "Calendar", "Notes",
+  "Reminders", "Messages", "FaceTime", "Safari", "Weather", "Translate", "Maps", "Compass", "Measure", "Shortcuts",
+  "Health", "Music", "Photos", "Camera", "Books", "Podcasts", "Game Center", "TV Provider", "Developer", "Journal"];
+const colors = ["#f19a37", "#3478f6", "#3478f6", "#65c466", "#65c466", "#eb4e3d", "#eb4e3d", "#5856d6", "#5856d6",
+  "#8e8e93", "#8e8e93", "#3478f6", "#3478f6", "#54c7fc", "#000000", "#65c466", "#eb4e3d", "#65c466", "#3478f6"];
+const count = 90;
+const params = new URLSearchParams(location.search);
+
+function fill(same) {
+  const content = document.getElementById("content");
+  content.innerHTML = "";
+  for (let index = 0; index < count; index++) {
+    const pick = same ? 0 : index;
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<div class="icon" style="background:${colors[pick % colors.length]}"></div>` +
+      `<div class="title">${words[pick % words.length]}</div>` +
+      `<div class="subtitle">${same ? "Off" : (pick * 7919 % 1000) + " items, updated " + (pick % 12 + 1) + "h ago"}</div>` +
+      `<div class="value">${same ? "On" : ["On", "Off", "Wi-Fi", "None", "12%", "Auto"][pick % 6]}</div><div class="chevron">&#x203A;</div>`;
+    content.appendChild(row);
+  }
+}
+
+const code = document.getElementById("code");
+const bars = [];
+for (let index = 0; index < 1 + 18 * 2; index++) {
+  const bar = document.createElement("div");
+  code.appendChild(bar);
+  bars.push(bar);
+}
+
+function draw(offset, phase) {
+  document.getElementById("content").style.transform = `translate3d(0, ${-offset}px, 0)`;
+  const value = (offset << 4) | phase;
+  bars[0].style.background = "#000";
+  for (let bit = 0; bit < 18; bit++) {
+    const one = (value >> (17 - bit)) & 1;
+    bars[1 + bit].style.background = one ? "#000" : "#fff";
+    bars[19 + bit].style.background = one ? "#fff" : "#000";
+  }
+}
+
+// Each segment holds or moves the content for a time in seconds; `speed` is pixels per second at the segment's end,
+// reached from the previous speed linearly, and `jump` moves the content at once at the segment's start.
+const segments = [
+  { phase: 1, seconds: 1.5, speed: 0 },
+  { phase: 2, seconds: 1.0, speed: 300 },
+  { phase: 3, seconds: 1.0, speed: 300 },
+  { phase: 4, seconds: 0.8, speed: 1200 },
+  { phase: 5, seconds: 0.8, speed: 1200 },
+  { phase: 6, seconds: 0.6, speed: 0 },
+  { phase: 7, seconds: 1.0, speed: 0 },
+  { phase: 8, seconds: 1.0, speed: 0, jump: 130 },
+  { phase: 9, seconds: 0.4, speed: 2400 },
+  { phase: 10, seconds: 0.8, speed: 2400 },
+  { phase: 11, seconds: 0.5, speed: 0 },
+  { phase: 12, seconds: 1.0, speed: 0 },
+];
+
+let lists = params.get("lists") === "same" ? [true] : params.get("lists") === "text" ? [false] : [false, true];
+let listIndex = 0, segmentIndex = -1, segmentStart = 0, position = 0, speed = 0, startSpeed = 0, holdUntil = 0;
+
+function frame(now) {
+  document.getElementById("spinner").style.transform = `rotate(${(now / 4) % 360}deg)`;
+  if (segmentIndex < 0) {
+    if (holdUntil === 0) { fill(lists[listIndex]); position = 0; speed = 0; holdUntil = now + 1500; }
+    if (now >= holdUntil) { segmentIndex = 0; segmentStart = now; startSpeed = 0; }
+    frame.last = now;
+    draw(0, 0);
+    requestAnimationFrame(frame);
+    return;
+  }
+  const segment = segments[segmentIndex];
+  const elapsed = (now - segmentStart) / 1000;
+  if (elapsed >= segment.seconds) {
+    segmentIndex += 1;
+    segmentStart = now;
+    startSpeed = segment.speed;
+    if (segmentIndex === segments.length) {
+      listIndex += 1;
+      segmentIndex = -1;
+      holdUntil = 0;
+      if (listIndex === lists.length) { draw(Math.round(position), 15); return; }
+    } else if (segments[segmentIndex].jump) {
+      position += segments[segmentIndex].jump;
+    }
+    requestAnimationFrame(frame);
+    return;
+  }
+  const previous = frame.last || now;
+  const step = (now - previous) / 1000;
+  speed = startSpeed + (segment.speed - startSpeed) * Math.min(elapsed / segment.seconds, 1);
+  position += speed * step;
+  frame.last = now;
+  draw(Math.round(position), segment.phase);
+  requestAnimationFrame(frame);
+}
+
+fill(lists[0]);
+draw(0, 0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

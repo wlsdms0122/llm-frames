@@ -1,0 +1,6 @@
+{
+  "engine": "^0.1",
+  "name": "Tracking",
+  "version": "0.1.0",
+  "description": "The tracker track, which tracks a target through a video or an image sequence and prints motion data, and the tool follow, which fills a clip's motion request with it"
+}

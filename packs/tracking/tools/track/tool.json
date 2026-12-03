@@ -1,0 +1,4 @@
+{
+  "description": "Tracks an area or a quadrilateral in a video or an image sequence from a frame, with the point or the planar tracker, and prints the motion data a clip's motion takes",
+  "run": "track"
+}

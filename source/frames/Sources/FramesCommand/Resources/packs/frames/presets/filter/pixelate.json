@@ -1,0 +1,6 @@
+{
+  "description": "Square blocks.",
+  "ops": [
+    { "kind": "pixelate", "size": 16 }
+  ]
+}

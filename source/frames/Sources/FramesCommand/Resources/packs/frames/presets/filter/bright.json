@@ -1,0 +1,6 @@
+{
+  "description": "Half a stop brighter.",
+  "ops": [
+    { "kind": "exposure", "ev": 0.5 }
+  ]
+}

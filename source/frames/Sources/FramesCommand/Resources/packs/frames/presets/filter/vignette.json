@@ -1,0 +1,6 @@
+{
+  "description": "Darker towards the edges and corners.",
+  "ops": [
+    { "kind": "vignette", "amount": 0.4, "radius": 0.45 }
+  ]
+}

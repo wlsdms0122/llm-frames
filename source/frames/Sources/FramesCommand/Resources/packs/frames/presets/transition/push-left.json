@@ -1,0 +1,7 @@
+{
+  "description": "The next clip pushes the previous one out to the left, both moving as one strip.",
+  "seconds": 0.45,
+  "ease": "ease-in-out",
+  "incoming": { "keys": [ { "t": 0, "x": 1 }, { "t": 1, "x": 0 } ] },
+  "outgoing": { "keys": [ { "t": 0, "x": 0 }, { "t": 1, "x": -1 } ] }
+}

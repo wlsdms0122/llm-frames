@@ -1,0 +1,16 @@
+{
+  "kind": "sequence",
+  "format": { "size": [1280, 720], "fps": 25 },
+  "theme": { "styles": { "head": { "size": 92, "weight": "bold", "align": "left", "color": "#1E2630" }, "line": { "size": 48, "weight": "regular", "align": "left", "color": "#1E2630" } } },
+  "storyline": [
+    { "id": "ground", "kind": "solid", "color": "#F4F1EA", "duration": 1,
+      "connected": [
+        { "kind": "title", "text": "Receipt", "style": "head", "anchor": "top-left", "position": [80, 70] },
+        { "kind": "title", "text": "Flat white 4.50", "style": "line", "anchor": "top-left", "position": [80, 205] },
+        { "kind": "title", "text": "Sourdough 6.00", "style": "line", "anchor": "top-left", "position": [80, 295] },
+        { "kind": "title", "text": "Total 10.50", "style": "line", "anchor": "top-left", "position": [80, 385] },
+        { "kind": "title", "text": "Total saved 1.00", "style": "line", "anchor": "top-left", "position": [80, 475] },
+        { "kind": "title", "text": "Thank you", "style": "line", "anchor": "top-left", "position": [760, 475] }
+      ] }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "kind": "sequence",
+  "format": {
+    "size": [
+      1920,
+      1080
+    ],
+    "fps": 25
+  },
+  "theme": {
+    "shapes": {
+      "box": {
+        "stroke": {
+          "width": 4,
+          "paint": "#E0303A"
+        }
+      }
+    }
+  },
+  "storyline": [
+    {
+      "id": "board",
+      "kind": "media",
+      "media": "/media/board.png",
+      "duration": 2,
+      "connected": [
+        {
+          "id": "sour",
+          "parent": "board",
+          "kind": "rect",
+          "style": "box",
+          "area": {
+            "tool": "ocr/find-text",
+            "text": "Sourdough"
+          }
+        },
+        {
+          "id": "total",
+          "parent": "board",
+          "kind": "rect",
+          "style": "box",
+          "area": {
+            "tool": "ocr/find-text",
+            "text": "Total",
+            "nth": 1,
+            "padding": 8
+          }
+        },
+        {
+          "id": "range",
+          "parent": "board",
+          "kind": "rect",
+          "style": "box",
+          "area": {
+            "tool": "ocr/find-text",
+            "from": "Flat white",
+            "to": "Total 10",
+            "padding": 12
+          }
+        },
+        {
+          "id": "note",
+          "parent": "board",
+          "kind": "title",
+          "text": "here",
+          "style": "subtitle",
+          "anchor": "left",
+          "position": {
+            "area": {
+              "tool": "ocr/find-text",
+              "text": "Thank you",
+              "padding": 10
+            },
+            "point": "right"
+          }
+        }
+      ]
+    },
+    {
+      "id": "zoom",
+      "kind": "media",
+      "media": "/media/board.png",
+      "duration": 2,
+      "crop": {
+        "tool": "ocr/find-text",
+        "text": "Thank",
+        "padding": 20
+      }
+    }
+  ]
+}

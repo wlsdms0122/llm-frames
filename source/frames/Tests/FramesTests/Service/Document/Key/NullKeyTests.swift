@@ -1,0 +1,88 @@
+//
+//  NullKeyTests.swift
+//  FramesTests
+//
+//  Created by JSilver on 11/25/26.
+//
+
+import Testing
+
+@testable import Frames
+
+@Suite("Null Key Tests")
+struct NullKeyTests {
+    // MARK: - Property
+    private static let allowed = "id, metadata, kind, at, parent, motionBlur, motion, animation, keyframes, area, width, height, placement, position, anchor, scale, rotation"
+
+    private let sut = KeyChecker(mediaKinds: Fixture.mediaKinds)
+
+    // MARK: - Initializer
+    // MARK: - Test
+    @Test("a null passes the key tables with every key it takes, as a connected clip and as a sequence clip")
+    func takesNullKeys() throws {
+        // Given
+        let document = try Fixture.json(#"""
+            { "kind": "sequence",
+              "storyline": [ { "id": "footage", "kind": "media", "media": "/abs/run.mp4", "connected": [
+                { "id": "carrier", "kind": "null", "parent": "footage", "area": [0, 0, 10, 10], "anchor": "center",
+                  "motion": { "time": 1, "spans": [ [ { "time": 1, "position": [5, 5] } ] ] } } ] } ],
+              "clips": [
+                { "id": "box", "metadata": { "note": "a" }, "at": [0, 2], "kind": "null", "width": 200, "height": 100,
+                  "placement": "center", "anchor": "top-left", "scale": 2, "rotation": 30, "motionBlur": true, "animation": "none" },
+                { "kind": "null", "parent": "box", "at": [0, 2],
+                  "keyframes": [ { "at": 0, "width": 10, "height": 10, "position": [0, 0], "scale": 1, "rotation": 0 },
+                                 { "at": 1, "width": 20, "height": 20, "position": [10, 10], "scale": [2, 1], "rotation": 90 } ] }
+              ] }
+            """#)
+
+        // When, Then
+        try sut.check(document: document)
+    }
+
+    @Test(
+        "a null on the storyline and a key of appearance or compositing on a null stop",
+        arguments: [
+            (
+                #"{ "storyline": [ { "kind": "null", "duration": 2 } ] }"#,
+                #"storyline[0].kind (storyline clip): unknown value "null". Allowed: media, solid"#
+            ),
+            (
+                #"{ "clips": [ { "kind": "null", "width": 10, "height": 10, "opacity": 0 } ] }"#,
+                #"clips[0] (null): unknown key "opacity". Allowed: \#(allowed)"#
+            ),
+            (
+                #"{ "clips": [ { "kind": "null", "width": 10, "height": 10, "cornerPin": [[0, 0], [10, 0], [10, 10], [0, 10]] } ] }"#,
+                #"clips[0] (null): unknown key "cornerPin". Allowed: \#(allowed)"#
+            ),
+            (
+                #"{ "clips": [ { "kind": "null", "width": 10, "height": 10, "lane": 2 } ] }"#,
+                #"clips[0] (null): unknown key "lane". Allowed: \#(allowed)"#
+            ),
+            (
+                #"{ "clips": [ { "kind": "null", "width": 10, "height": 10, "style": "cover" } ] }"#,
+                #"clips[0] (null): unknown key "style". Allowed: \#(allowed)"#
+            ),
+            (
+                #"{ "clips": [ { "kind": "null", "width": 10, "height": 10, "mask": { "rect": [0, 0, 5, 5] } } ] }"#,
+                #"clips[0] (null): unknown key "mask". Allowed: \#(allowed)"#
+            ),
+            (
+                #"{ "clips": [ { "kind": "null", "width": 10, "height": 10, "keyframes": [ { "at": 0, "opacity": 0 } ] } ] }"#,
+                #"clips[0].keyframes[0] (keyframe): unknown key "opacity". Allowed: at, ease, area, width, height, position, scale, rotation"#
+            )
+        ]
+    )
+    func refusesNullKeys(
+        body: String,
+        message: String
+    ) throws {
+        // Given
+        let document = try Fixture.json(#"{ "kind": "sequence", "# + body.dropFirst())
+
+        // When, Then
+        let error = #expect(throws: DocumentError.self) { try sut.check(document: document) }
+        #expect(error?.description == message)
+    }
+
+    // MARK: - Private
+}

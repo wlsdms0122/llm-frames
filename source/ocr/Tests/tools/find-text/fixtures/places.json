@@ -1,0 +1,230 @@
+{
+  "unparented": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "b",
+        "kind": "media",
+        "media": "/media/board.png",
+        "duration": 2,
+        "connected": [
+          {
+            "kind": "rect",
+            "fill": "#FF0000",
+            "area": {
+              "tool": "ocr/find-text",
+              "text": "Total"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "title_mask": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "b",
+        "kind": "media",
+        "media": "/media/board.png",
+        "duration": 2,
+        "connected": [
+          {
+            "kind": "title",
+            "text": "x",
+            "style": "title",
+            "placement": "center",
+            "mask": {
+              "kind": "rect",
+              "area": {
+                "tool": "ocr/find-text",
+                "text": "Total"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "parent_title": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "b",
+        "kind": "media",
+        "media": "/media/board.png",
+        "duration": 2,
+        "connected": [
+          {
+            "id": "t",
+            "parent": "b",
+            "kind": "title",
+            "text": "x",
+            "style": "title",
+            "position": [
+              10,
+              10
+            ]
+          },
+          {
+            "parent": "t",
+            "kind": "rect",
+            "fill": "#FF0000",
+            "area": {
+              "tool": "ocr/find-text",
+              "text": "Total"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "parent_solid": {
+    "kind": "sequence",
+    "format": {
+      "size": [
+        1920,
+        1080
+      ]
+    },
+    "storyline": [
+      {
+        "id": "s",
+        "kind": "solid",
+        "color": "#000000",
+        "duration": 2,
+        "connected": [
+          {
+            "parent": "s",
+            "kind": "rect",
+            "fill": "#FF0000",
+            "area": {
+              "tool": "ocr/find-text",
+              "text": "Total"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "parent_corner_pin": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "b",
+        "kind": "media",
+        "media": "/media/board.png",
+        "duration": 2,
+        "connected": [
+          {
+            "id": "p",
+            "parent": "b",
+            "kind": "media",
+            "media": "/media/board.png",
+            "cornerPin": [
+              [
+                0,
+                0
+              ],
+              [
+                100,
+                0
+              ],
+              [
+                100,
+                100
+              ],
+              [
+                0,
+                100
+              ]
+            ]
+          },
+          {
+            "parent": "p",
+            "kind": "rect",
+            "fill": "#FF0000",
+            "area": {
+              "tool": "ocr/find-text",
+              "text": "Total",
+              "nth": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "parent_rect": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "b",
+        "kind": "media",
+        "media": "/media/board.png",
+        "duration": 2,
+        "connected": [
+          {
+            "id": "t",
+            "parent": "b",
+            "kind": "rect",
+            "width": 200,
+            "height": 80,
+            "position": [
+              10,
+              10
+            ],
+            "fill": "#FF0000"
+          },
+          {
+            "parent": "t",
+            "kind": "rect",
+            "fill": "#FF0000",
+            "area": {
+              "tool": "ocr/find-text",
+              "text": "Total"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "parent_rect_point": {
+    "kind": "sequence",
+    "storyline": [
+      {
+        "id": "b",
+        "kind": "media",
+        "media": "/media/board.png",
+        "duration": 2,
+        "connected": [
+          {
+            "id": "t",
+            "parent": "b",
+            "kind": "rect",
+            "width": 200,
+            "height": 80,
+            "position": [
+              10,
+              10
+            ],
+            "fill": "#FF0000"
+          },
+          {
+            "parent": "t",
+            "kind": "title",
+            "text": "y",
+            "style": "title",
+            "anchor": "left",
+            "position": {
+              "area": {
+                "tool": "ocr/find-text",
+                "text": "Total"
+              },
+              "point": "bottom-right"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,874 @@
+#!/usr/bin/env python3
+"""tracking/follow: fills each `tracking/follow` request of a document with the motion data
+`tracking/track` gives for its target.
+
+A request is an object with the key `tool` that stands where a value is still to be found, and the requests this tool
+fills are those whose `tool` is `tracking/follow`, standing as a clip's `motion`. It reads from
+`frames timeline --json` the media each clip's motion lies on and the frames it is asked over, from
+`frames timeline --at` the frame its target is written on and where the boxes and masks of clips lie there, and from
+`frames probe --frames` the times of the media's frames. It tracks the target with `frames tracking/track` from that
+frame and from the frame each keyframe of the request shows, and prints the same document with each of its requests
+replaced by motion data: a span for each run of frames tracked, with the gaps between them written as the request's
+`gaps` says, and the parts of the motion its `parts` names. Where the frames tracked do not cover every frame asked, it
+names the frames lost on standard error, and where `tracking/track` tracked frames with a confidence below the least
+asked, it names those frames there too. With `--report` it writes what it asked, tracked and lost and the frames
+tracked below that confidence. A request inside
+a compound clip written as a sequence object is read from `frames timeline --nested`, on the nested sequence's own
+clock. A request for any other tool is left as written. It reads only frames' machine output and never a resolved
+document.
+"""
+
+import bisect
+import json
+import math
+import os
+import sys
+import tempfile
+
+# The pack is installed by copying its directory as it stands, so no bytecode is written beside the tool.
+sys.dont_write_bytecode = True
+
+import tool_support
+from tool_support import Stop, Tool, every_clip, is_number, is_request, load, number_text, quoted, requests_in, rounded
+
+TOOL = Tool("tracking/follow", __file__)
+TRACKER = "tracking/track"
+REQUEST_KEYS = {"tool", "target", "parts", "tracker", "keyframes", "gaps"}
+TARGET_KEYFRAME_KEYS = {"at", "target"}
+MOTION_PARTS = ("position", "scale", "rotation")
+GAPS = ("hide", "hold", "interpolate")
+CLIP_TARGET_KEYS = {"clip"}
+TARGET_KEYS = ("area", "cornerPin", "crop", "mask")
+CONFIDENCE_OPTIONS = ("--min-confidence", "--below-confidence")
+USAGE = """frames tracking/follow <document.json | -> [--tracker <name>] [--min-confidence <c>]
+    [--below-confidence continue|stop] [--report <report.json>]
+
+Prints the document with every clip's motion request replaced by the motion data of its target, as tracking/track
+gives it:
+
+  "motion": {"tool": "tracking/follow", "target": "area"}             the clip's own area
+  "motion": {"tool": "tracking/follow", "target": [x, y, w, h]}       that area
+  "motion": {"tool": "tracking/follow", "target": {"clip": "<id>"}}   what the clip with that id covers
+  "motion": {"tool": "tracking/follow", "target": "area",
+             "keyframes": [{"at": 3.2, "target": [x, y, w, h]}]}            and where it is again at 3.2 on its clock
+
+A target names one of the clip's own keys in the pixels of the media its motion lies on (area, cornerPin, crop, mask),
+is an area in those pixels, or names a clip of the same sequence, whose box is carried into those pixels from where
+timeline --at reports it. It is written on the frame the clip's instant shows, or where the key it names is keyframed,
+the frame its first keyframe shows, and is tracked from that frame. A mask is tracked as the rectangle that bounds the
+clip's masks. A corner pin and a clip's box are tracked as quadrilaterals, in perspective with the planar tracker.
+A request inside a compound clip written as a sequence object is filled on the nested sequence's own clock. A request
+among a template instance's arguments stops. Motion data and a request for any other tool are left as written.
+
+Each frame tracked is a sample: the centroid of the target's quad there, and the scale and rotation of the similarity
+fitted from the target to it. A clip with a corner pin also takes each frame's quad where the tracker measures one, so
+the planar tracker drives it in perspective.
+
+A request's parts, a list drawn from position, scale and rotation, names the parts of the target's motion the clip
+takes, so "parts": ["position"] keeps a label upright and its size while it follows the target, and
+"parts": ["rotation"] turns a dial with the target where it stands: a sample writes scale 1 where scale is not
+listed, rotation 0 where rotation is not, and the target's position on the frame it is written on where position is
+not. With parts no quad is written. Without parts the clip takes the whole motion.
+
+A request's gaps says what is written over the frames between two runs tracked: "hide", the default, writes the runs
+as they are, so the clip is left out between them; "hold" writes the motion of the last frame tracked up to the
+frame before the target is tracked again; "interpolate" writes a straight move across the gap. The frames before the
+first run and after the last are written in no mode.
+
+A request's tracker names the tracker that tracks its target, as tracking/track takes it in --tracker, so
+"tracker": "planar" tracks a screen in perspective while the other requests of the run are tracked with the tracker of
+the run. A name tracking/track does not know stops with what it prints.
+
+A request's keyframes write the target again where the tracker lost it: each is {"at": t, "target": ...}, a time on
+the clip's clock and the target on the frame shown there, an area, four points or a clip. The target is tracked from
+the frame it is first written on and from each keyframe's frame, a frame tracked from two takes the nearer one's, and
+the frames neither reaches are a gap, which gaps writes.
+
+A target is tracked to the first and the last frame timeline reports the clip's motion over, and a tracker stops where
+it loses the target. Where the frames tracked do not cover every frame asked, a line on standard error names the
+request, the spans tracked and the frames lost, and the document is still printed. Each frame tracked has the
+confidence tracking/track gives it, and where frames were tracked with a confidence below the least asked, a line on
+standard error names those frames, whose motion may lie off the target.
+
+  <document.json | ->           The document, as an absolute path, or - for standard input.
+  --tracker <name>              The tracker of the run, given to tracking/track for every request that names none.
+                                Default: none given, so tracking/track tracks with its own default.
+  --min-confidence <c>          The least confidence, from 0 to 1, given to tracking/track for every request.
+                                Default: none given, so tracking/track takes its own default.
+  --below-confidence <action>   What a frame tracked below that confidence does, continue or stop, given to
+                                tracking/track for every request. Default: none given, so tracking/track takes its
+                                own default.
+  --report <report.json>        Writes each request filled with the media, the frames asked, the spans tracked and
+                                lost and the spans tracked below the least confidence, as an absolute .json path.
+                                Default: none.
+  --help                        Prints this help.
+
+The global options of frames given before `tracking/follow` are passed to every frames command it runs,
+tracking/track among them. The frames it runs is the one that runs it, whose executable frames gives in
+FRAMES_EXECUTABLE."""
+
+
+# MARK: - Frames
+
+class Frames(tool_support.Frames):
+    """Runs frames commands with the global options frames gave the tool, `tracking/track` and `probe --frames` among
+    them, and reads their machine output. `tracker` is the tracker of the run, given to `tracking/track` for a request
+    that names none, and `confidence` the options of the least confidence and what a frame below it does, given to it
+    for every request, each None where the tool was given none."""
+
+    def __init__(self, executable, options, tracker=None, confidence=()):
+        super().__init__(executable, options)
+        self.tracker = tracker
+        self.confidence = list(confidence)
+        self.motion_data = {}
+        self.frame_times = {}
+
+    def track(self, media, time, target, end, color_space, tracker=None):
+        """What `tracking/track --print report` prints for the target tracked from the frame at `time` to the frame at
+        `end`, by the tracker named, or by the tracker of the run where None is: `motion`, the motion data,
+        `confidence`, each sample's confidence, and `lowConfidence`, the runs of frames tracked below the least
+        confidence, each `[first, last]`."""
+        arguments = [TRACKER, media.path]
+        if media.fps is not None:
+            arguments += ["--fps", number_text(media.fps)]
+        arguments += ["--at", number_text(time), target.option, json.dumps(target.value), "--to", number_text(end)]
+        if color_space is not None:
+            arguments += ["--color-space", color_space]
+        tracker = self.tracker if tracker is None else tracker
+        if tracker is not None:
+            arguments += ["--tracker", tracker]
+        arguments += self.confidence + ["--print", "report"]
+        key = tuple(arguments)
+        if key not in self.motion_data:
+            self.motion_data[key] = self.report(arguments)
+        return self.motion_data[key]
+
+    def times_of(self, media):
+        """The media times of the media's frames in order, as `probe --frames` gives them."""
+        key = (media.path, media.fps)
+        if key not in self.frame_times:
+            arguments = ["probe", media.path, "--frames"]
+            if media.fps is not None:
+                arguments += ["--fps", number_text(media.fps)]
+            self.frame_times[key] = [rounded(time) for time in self.report(arguments + ["--json"])["frames"]]
+        return self.frame_times[key]
+
+
+# MARK: - Requests
+
+class Request:
+    """A clip's motion request: its target, the name of one of the clip's own keys, an area or a clip target, the
+    parts of the motion the clip takes, None for the whole motion, the name of the tracker that tracks it, None for
+    the tracker of the run, its keyframes, each the target written again at a time on the clip's clock, and what its
+    gaps are written as, one of GAPS."""
+
+    def __init__(self, clip, target, parts=None, tracker=None, keyframes=(), gaps="hide"):
+        self.clip = clip
+        self.target = target
+        self.parts = parts
+        self.tracker = tracker
+        self.keyframes = list(keyframes)
+        self.gaps = gaps
+
+    @property
+    def where(self):
+        return f"{self.clip.place}: motion"
+
+
+class ClipTarget:
+    """A target naming a clip of the same sequence by its `id`, whose box is tracked."""
+
+    def __init__(self, identifier):
+        self.identifier = identifier
+
+
+class TargetKeyframe:
+    """The target written again: at `at` on the clip's clock it is the area, the quadrilateral or the clip's box
+    `target` gives."""
+
+    def __init__(self, index, at, target):
+        self.index = index
+        self.at = at
+        self.target = target
+
+
+class Written:
+    """A frame the target is written on: what `tracking/track` is given there, the media time its frame is shown at,
+    and where a message names it."""
+
+    def __init__(self, target, time, where):
+        self.target = target
+        self.time = time
+        self.where = where
+
+
+class Target:
+    """What `tracking/track` is given: a rectangle `[x, y, w, h]` with `--area`, or four points with `--quad`."""
+
+    def __init__(self, option, value):
+        self.option = option
+        self.value = value
+
+
+class Media:
+    """The media a motion lies on: a video, or an image sequence's directory with the rate it is read at."""
+
+    def __init__(self, path, fps):
+        self.path = path
+        self.fps = fps
+
+
+def is_rectangle(value):
+    return isinstance(value, list) and len(value) == 4 and all(is_number(number) for number in value)
+
+
+def is_point(value):
+    return isinstance(value, list) and len(value) == 2 and all(is_number(number) for number in value)
+
+
+def is_quadrilateral(value):
+    return isinstance(value, list) and len(value) == 4 and all(is_point(point) for point in value)
+
+
+def request_of(clip):
+    """The clip's request, None where its `motion` is absent, motion data or a request for another tool."""
+    TOOL.check_template_arguments(clip, "a tracking/follow request", "the motion data")
+    for holder, key, path in requests_in(clip.value, "", []):
+        if TOOL.is_own(holder[key]) and not (holder is clip.value and key == "motion"):
+            raise Stop(f"{clip.place}: {path}: a tracking/follow request stands as a clip's motion")
+    value = clip.value.get("motion")
+    if not TOOL.is_own(value):
+        return None
+    where = f"{clip.place}: motion"
+    unknown = sorted(set(value) - REQUEST_KEYS)
+    if unknown:
+        raise Stop(f"{where}: unknown key {quoted(unknown[0])} in a tracking/follow request. Allowed: {', '.join(sorted(REQUEST_KEYS))}")
+    if "target" not in value:
+        raise Stop(f"{where}: a tracking/follow request names its target, one of the clip's own keys {', '.join(TARGET_KEYS)} or an area [x, y, w, h]")
+    target = value["target"]
+    if isinstance(target, dict) and "clip" in target and not is_request(target):
+        target = clip_target_of(target, f"{where}.target")
+    elif isinstance(target, str):
+        if target not in TARGET_KEYS:
+            raise Stop(f"{where}.target: {quoted(target)} is none of the clip's own keys a target lies in: {', '.join(TARGET_KEYS)}")
+    elif is_request(target):
+        raise Stop(
+            f"{where}.target: a request's arguments are values, and this one holds a request for {quoted(target['tool'])}: "
+            f"write that request in the clip's own key and name the key as the target"
+        )
+    else:
+        target = area_of(target, f"{where}.target")
+    parts = parts_of(value["parts"], f"{where}.parts") if "parts" in value else None
+    tracker = tracker_of(value["tracker"], f"{where}.tracker") if "tracker" in value else None
+    keyframes = keyframes_of(value["keyframes"], f"{where}.keyframes") if "keyframes" in value else []
+    gaps = gaps_of(value["gaps"], f"{where}.gaps") if "gaps" in value else "hide"
+    return Request(clip, target, parts, tracker, keyframes, gaps)
+
+
+def keyframes_of(value, where):
+    """The keyframes of a request, a list of `{at, target}`: a time on the clip's clock, as the `at` of the clip's own
+    keyframes is, and the target on the frame shown there, an area, four points or a clip."""
+    form = "the keyframes of a request are a list of {\"at\": t, \"target\": ...}, each the target written again at a time on the clip's clock"
+    if not (isinstance(value, list) and value):
+        raise Stop(f"{where}: {form}")
+    keyframes = []
+    for index, keyframe in enumerate(value):
+        place = f"{where}[{index}]"
+        if not isinstance(keyframe, dict):
+            raise Stop(f"{place}: {form}")
+        unknown = sorted(set(keyframe) - TARGET_KEYFRAME_KEYS)
+        if unknown:
+            raise Stop(f"{place}: unknown key {quoted(unknown[0])} in a keyframe of a request. Allowed: {', '.join(sorted(TARGET_KEYFRAME_KEYS))}")
+        missing = sorted(TARGET_KEYFRAME_KEYS - set(keyframe))
+        if missing:
+            raise Stop(f"{place}: missing key {quoted(missing[0])}: {form}")
+        if not is_number(keyframe["at"]):
+            raise Stop(f"{place}.at: a keyframe's at is a number, a time on the clip's clock")
+        target = keyframe["target"]
+        if isinstance(target, dict) and "clip" in target and not is_request(target):
+            target = clip_target_of(target, f"{place}.target")
+        elif is_request(target):
+            raise Stop(f"{place}.target: a request's arguments are values, and this one holds a request for {quoted(target['tool'])}")
+        elif not (is_rectangle(target) or is_quadrilateral(target)):
+            raise Stop(
+                f"{place}.target: the target of a keyframe is an area [x, y, w, h] or four points [x, y] in the pixels of the "
+                f"media its motion lies on, or a clip {{\"clip\": \"<id>\"}}"
+            )
+        keyframes.append(TargetKeyframe(index, keyframe["at"], target))
+    return keyframes
+
+
+def tracker_of(value, where):
+    """The name of the tracker that tracks a request's target, a string that is not empty, which tracking/track
+    checks."""
+    if not (isinstance(value, str) and value):
+        raise Stop(f"{where}: a request names the tracker that tracks its target as tracking/track takes it in --tracker, a string that is not empty")
+    return value
+
+
+def gaps_of(value, where):
+    """What a request's gaps are written as, one of GAPS."""
+    if not (isinstance(value, str) and value in GAPS):
+        raise Stop(f"{where}: {quoted(value)} is none of what the frames between two runs tracked are written as: {', '.join(GAPS)}")
+    return value
+
+
+def parts_of(value, where):
+    """The parts of the motion a clip takes, a list of distinct names of MOTION_PARTS."""
+    if not (isinstance(value, list) and value):
+        raise Stop(f"{where}: the parts of the motion the clip takes are a list of names drawn from {', '.join(MOTION_PARTS)}")
+    for index, name in enumerate(value):
+        if not isinstance(name, str) or name not in MOTION_PARTS:
+            raise Stop(f"{where}[{index}]: {quoted(name)} is none of the parts of a motion: {', '.join(MOTION_PARTS)}")
+        if name in value[:index]:
+            raise Stop(f"{where}[{index}]: {quoted(name)} is listed twice")
+    return set(value)
+
+
+def clip_target_of(value, where):
+    """A target naming a clip, which holds `clip` alone."""
+    unknown = sorted(set(value) - CLIP_TARGET_KEYS)
+    if unknown:
+        raise Stop(f"{where}: unknown key {quoted(unknown[0])} in a clip target. Allowed: {', '.join(sorted(CLIP_TARGET_KEYS))}")
+    if not isinstance(value["clip"], str):
+        raise Stop(f"{where}.clip: a clip target names a clip by its id, a string")
+    return ClipTarget(value["clip"])
+
+
+def area_of(value, where):
+    """A target area, a rectangle in the pixels of the media its motion lies on."""
+    if is_rectangle(value):
+        return value
+    raise Stop(f"{where}: a target is the name of one of the clip's own keys, an area [x, y, w, h] in the pixels of the media its motion lies on or a clip {{\"clip\": \"<id>\"}}")
+
+
+def check_filled(request):
+    """Stops where the key a request names as its target holds a request, since the target is the value it is filled
+    with, and is not found yet."""
+    if not isinstance(request.target, str):
+        return
+    clip = request.clip
+    key = request.target
+    values = ([(key, clip.value[key])] if key in clip.value else []) + [
+        (f"keyframes[{index}].{key}", keyframe[key]) for index, keyframe in enumerate(clip.value.get("keyframes") or [])
+        if isinstance(keyframe, dict) and key in keyframe
+    ]
+    for path, value in values:
+        found = [(value, path)] if is_request(value) else [(holder[inner], name) for holder, inner, name in requests_in(value, path, [])]
+        for inner, name in found:
+            raise Stop(
+                f"{request.where}: its target {quoted(key)} holds a request for {quoted(inner['tool'])} at {name}, "
+                f"which is not filled yet: run frames {inner['tool']} first, since the target is the value it finds"
+            )
+
+
+# MARK: - The target
+
+def own_target(request, entry, lies, times):
+    """The target a request names by one of the clip's own keys and the sequence time whose frame it is on: the key, as
+    its entry reports the space it is written in, `space` for an area and a corner pin and `ownSpace` for a crop and a
+    mask, in the pixels of the media its motion lies on, on the clip's instant, or where it is keyframed, its first keyframe's
+    value on that keyframe's `at` carried by the clip's clock. A mask is the rectangle that bounds the quads of the
+    clip's `masks` at that time, carried into the pixels of the media its motion lies on."""
+    clip = request.clip
+    key = request.target
+    where = f"{request.where} ({key})"
+    if not clip.written(key):
+        raise Stop(f"{where}: the clip writes no {key}, which the request names as its target")
+    media_space = {"kind": "media", "clip": lies["clip"]}
+    space = entry["ownSpace"] if key in ("crop", "mask") else entry["space"]
+    if space != media_space:
+        raise Stop(f"{where}: the clip writes its {key} in {space_text(space)}, not in the media pixels of {lies['clip']}, whose media its motion lies on")
+    if clip.keyframes_writing(key):
+        index, first = first_keyframe(clip, key)
+        value = first[key]
+        where = f"{clip.place}: keyframes[{index}].{key}"
+        instant = keyframe_instant(clip, index, entry)
+    else:
+        value = clip.value[key]
+        instant = entry["instant"]
+    if key == "mask":
+        masks = times.shown(clip.place, instant)["masks"]
+        if not masks:
+            raise Stop(f"{where}: timeline reports no mask of the clip at {number_text(instant)}")
+        into = media_pixels(times, lies, instant, where)
+        return Target("--area", bounding_rectangle([point for quad in masks for point in into(quad)])), instant
+    if key == "cornerPin":
+        if not is_quadrilateral(value):
+            raise Stop(f"{where}: a corner pin is tracked from four points [x, y], and a clip area names no point in the media")
+        return Target("--quad", value), instant
+    return Target("--area", area_of(value, where)), instant
+
+
+def clip_target(target, instant, lies, times, where):
+    """The target named as a clip's box on the frame a sequence time shows: the named clip's `quad` at that time,
+    carried into the pixels of the media the motion lies on."""
+    named = times.named(target.identifier, instant)
+    if named is None:
+        raise Stop(f"{where}: no clip of the sequence has the id {quoted(target.identifier)}")
+    if named["box"] is None:
+        raise Stop(f"{where}: {named['place']} has no box to track")
+    into = media_pixels(times, lies, instant, where)
+    return Target("--quad", into(named["box"]["quad"]))
+
+
+def keyframe_target(request, keyframe, entry, lies, times):
+    """The target a keyframe of a request writes and the sequence time whose frame it is on, its `at` carried by the
+    clock the clip's entry reports."""
+    where = f"{request.where}.keyframes[{keyframe.index}]"
+    clock = entry["clock"]
+    instant = rounded(clock["origin"] + keyframe.at / clock["speed"])
+    if isinstance(keyframe.target, ClipTarget):
+        return clip_target(keyframe.target, instant, lies, times, f"{where}.target"), instant
+    return Target("--area" if is_rectangle(keyframe.target) else "--quad", keyframe.target), instant
+
+
+def media_pixels(times, lies, instant, where):
+    """The map that carries points in output pixels at an instant into the pixels of the media a motion lies on: the
+    inverse of H(`rect` -> `quad`) of the clip whose media it is, as `timeline --at` reports its box (FRAMES-23)."""
+    place = lies["clip"]
+    box = times.shown(place, instant)["box"]
+    if box is None:
+        raise Stop(f"{where}: {place} reports no box at {number_text(instant)} to carry the target into its media pixels")
+    x, y, width, height = box["rect"]
+    corners = [[x, y], [x + width, y], [x + width, y + height], [x, y + height]]
+    matrix = homography(box["quad"], corners) if width > 0 and height > 0 else None
+    if matrix is None:
+        raise Stop(f"{where}: the box of {place} at {number_text(instant)} covers no area, so no point of the output lies in its media pixels")
+
+    def carry(points):
+        carried = [projected(matrix, point) for point in points]
+        if any(point is None for point in carried):
+            raise Stop(f"{where}: a point of the target lies beyond the horizon of the media pixels of {place} at {number_text(instant)}")
+        return [[rounded(number) for number in point] for point in carried]
+
+    return carry
+
+
+def homography(source, destination):
+    """The projective map that takes each of four points to its counterpart, as three rows scaled so that the four
+    points lie on the positive side of its horizon, None where three of either four lie on one line."""
+    rows = []
+    for (x, y), (u, v) in zip(source, destination):
+        rows.append([x, y, 1, 0, 0, 0, -u * x, -u * y, u])
+        rows.append([0, 0, 0, x, y, 1, -v * x, -v * y, v])
+    for column in range(8):
+        pivot = max(range(column, 8), key=lambda row: abs(rows[row][column]))
+        if abs(rows[pivot][column]) < 1e-9:
+            return None
+        rows[column], rows[pivot] = rows[pivot], rows[column]
+        for row in range(8):
+            if row != column:
+                factor = rows[row][column] / rows[column][column]
+                rows[row] = [value - factor * lead for value, lead in zip(rows[row], rows[column])]
+    a, b, c, d, e, f, g, h = (rows[index][8] / rows[index][index] for index in range(8))
+    matrix = [[a, b, c], [d, e, f], [g, h, 1]]
+    # A map whose four points lie on both sides of its horizon takes no convex quadrilateral to a rectangle.
+    sides = {weight(matrix, point) > 0 for point in source}
+    if len(sides) != 1 or any(abs(weight(matrix, point)) < 1e-12 for point in source):
+        return None
+    return matrix if sides == {True} else [[-value for value in row] for row in matrix]
+
+
+def weight(matrix, point):
+    """The homogeneous weight a projective map gives a point, positive on the side of its horizon its points lie on."""
+    return matrix[2][0] * point[0] + matrix[2][1] * point[1] + matrix[2][2]
+
+
+def projected(matrix, point):
+    """A point carried by a projective map, None where it lies on or beyond the map's horizon."""
+    x, y = point
+    w = weight(matrix, point)
+    if w < 1e-12:
+        return None
+    return [(matrix[0][0] * x + matrix[0][1] * y + matrix[0][2]) / w, (matrix[1][0] * x + matrix[1][1] * y + matrix[1][2]) / w]
+
+
+def bounding_rectangle(points):
+    """The rectangle `[x, y, w, h]` that bounds points."""
+    xs = [point[0] for point in points]
+    ys = [point[1] for point in points]
+    return [rounded(min(xs)), rounded(min(ys)), rounded(max(xs) - min(xs)), rounded(max(ys) - min(ys))]
+
+
+def space_text(space):
+    """A space as `timeline` reports it, in words."""
+    if space is None:
+        return "no pixels"
+    if space["kind"] == "output":
+        return "output pixels"
+    words = {"box": "box", "text": "text box", "media": "media pixels"}
+    return f"the {words[space['kind']]} of {space['clip']}"
+
+
+def first_keyframe(clip, key):
+    """The index and the keyframe of the value the key takes at its first keyframe's `at`: of the keyframes that write
+    it at the earliest `at`, the one written last, which the leaf takes at that `at`."""
+    keyframes = clip.value["keyframes"]
+    indices = [index for index, keyframe in enumerate(keyframes) if isinstance(keyframe, dict) and key in keyframe]
+    for index in indices:
+        if not is_number(keyframes[index].get("at")):
+            raise Stop(f"{clip.place}: keyframes[{index}] needs a number at")
+    earliest = min(keyframes[index]["at"] for index in indices)
+    index = [index for index in indices if keyframes[index]["at"] == earliest][-1]
+    return index, keyframes[index]
+
+
+def keyframe_instant(clip, index, entry):
+    """The sequence time of a keyframe's `at`, carried by the clock the clip's entry reports, `origin + at / speed`."""
+    at = clip.value["keyframes"][index]["at"]
+    clock = entry["clock"]
+    return rounded(clock["origin"] + at / clock["speed"])
+
+
+# MARK: - Tracking
+
+def track_request(request, frames, times):
+    """The motion data of one request and what the report gives for it. The target is written on the reference frame
+    and on the frame each keyframe of the request shows. From each of those frames it is tracked back to the one written
+    before it and on to the one written after it, in media time, or to the first and the last frame the clip's `motion`
+    entry reports, and each frame takes its sample from the nearest written frame it was tracked from, the earlier of
+    two as near, and lies below the least confidence where `tracking/track` reported that walk below it there."""
+    entry = times.entry(request.clip.place)
+    lies = entry["motion"]
+    if lies is None:
+        raise Stop(f"{request.where}: timeline reports no video or image sequence for its motion to lie on")
+    if isinstance(request.target, str):
+        target, instant = own_target(request, entry, lies, times)
+    elif isinstance(request.target, ClipTarget):
+        instant = entry["instant"]
+        target = clip_target(request.target, instant, lies, times, f"{request.where}.target")
+    else:
+        target, instant = Target("--area", request.target), entry["instant"]
+    source = times.entry(lies["clip"])
+    media = Media(source["media"], source["fps"])
+    color_space = times.written(lies["clip"]).value.get("colorSpace")
+    main = Written(target, times.shown(lies["clip"], instant)["mediaTime"], request.where)
+    written = [main]
+    for keyframe in request.keyframes:
+        again, at = keyframe_target(request, keyframe, entry, lies, times)
+        written.append(Written(again, times.shown(lies["clip"], at)["mediaTime"], f"{request.where}.keyframes[{keyframe.index}]"))
+    written.sort(key=lambda frame: frame.time)
+    ends = [lies["first"]] + [frame.time for frame in written] + [lies["last"]]
+    walks = []
+    low_of = {}
+    for index, frame in enumerate(written):
+        before = frames.track(media, frame.time, frame.target, ends[index], color_space, request.tracker)
+        after = frames.track(media, frame.time, frame.target, ends[index + 2], color_space, request.tracker)
+        # Both are tracked from one frame, so the samples of `after` that `before` lacks lie past its samples.
+        times_before = {sample["time"] for sample in samples_of(before["motion"])}
+        walk = samples_of(before["motion"]) + [
+            sample for sample in samples_of(after["motion"]) if sample["time"] not in times_before
+        ]
+        low_of[frame] = low_in(before) | {time for time in low_in(after) if time not in times_before}
+        walks.append((after["motion"]["time"], walk, frame))
+    frame_times = frames.times_of(media)
+    check_written(walks, main, lies, media, frame_times)
+    reference_time = next(time for time, _, frame in walks if frame is main)
+    reference = corners_of(main.target)
+    nearest = {}
+    for time, walk, frame in walks:
+        samples = walk if frame is main else refitted(walk, time, corners_of(frame.target), reference, frame_times)
+        for sample in samples:
+            # Times are compared as the tool rounds them, so two written frames as near stay as near.
+            distance = rounded(abs(sample["time"] - time))
+            held = nearest.get(sample["time"])
+            if held is None or distance < held[0]:
+                nearest[sample["time"]] = (distance, sample, sample["time"] in low_of[frame])
+    joined = [nearest[time][1] for time in sorted(nearest)]
+    tracked_spans, lost = spans_of(joined, lies, frame_times)
+    low = {frame_index(frame_times, time) for time, (_, _, is_low) in nearest.items() if is_low}
+    entry = {
+        "place": request.clip.place,
+        "request": json.loads(json.dumps(request.clip.value["motion"])),
+        "media": media.path,
+        "time": reference_time,
+        "asked": [lies["first"], lies["last"]],
+        "tracked": tracked_spans,
+        "lost": lost,
+        "lowConfidence": [[frame_times[start], frame_times[end]] for start, end in runs(low)],
+    }
+    return motion_data(joined, reference_time, request, frame_times), entry
+
+
+def samples_of(data):
+    """The samples of motion data `tracking/track` printed, in time order."""
+    return [sample for span in data["spans"] for sample in span]
+
+
+def low_in(printed):
+    """The times of the samples `tracking/track` printed that lie in its runs of frames below the least confidence."""
+    return {
+        sample["time"]
+        for sample in samples_of(printed["motion"])
+        if any(first <= sample["time"] <= last for first, last in printed["lowConfidence"])
+    }
+
+
+def check_written(walks, main, lies, media, frame_times):
+    """Stops where a keyframe of a request shows a frame the clip's motion is not asked over, or two of the frames the
+    target is written on are one frame of the media. `walks` are in the order of their frames' media times, each with
+    the time of its frame as `tracking/track` prints it, `main` is the reference frame, and `frame_times` the media's."""
+    first, last = (frame_index(frame_times, time) for time in (lies["first"], lies["last"]))
+    for time, _, frame in walks:
+        if frame is not main and not first <= frame_index(frame_times, time) <= last:
+            raise Stop(
+                f"{frame.where}: it shows the frame at {number_text(time)} of {media.path}, and the clip's motion is asked "
+                f"over the frames from {number_text(lies['first'])} to {number_text(lies['last'])}"
+            )
+    for (time, _, frame), (other_time, _, other) in zip(walks, walks[1:]):
+        if frame_index(frame_times, time) == frame_index(frame_times, other_time):
+            raise Stop(
+                f"{other.where}: it shows the frame at {number_text(time)} of {media.path}, which {frame.where} writes the target "
+                f"on, and a frame holds one target"
+            )
+
+
+def corners_of(target):
+    """The four corners of what `tracking/track` is given, in a corner pin's order."""
+    if target.option == "--quad":
+        return target.value
+    x, y, width, height = target.value
+    return [[x, y], [x + width, y], [x + width, y + height], [x, y + height]]
+
+
+def refitted(walk, time, target, reference, frame_times):
+    """The samples of a walk tracked from a target written again, `target` on the frame at `time`, as samples of the
+    reference target, `reference`, the corners written on the reference frame. Each frame's quad is the sample's where
+    the tracker measures one, and otherwise the target carried by the motion the walk's samples give, which is the
+    quad of a tracker that measures similarity images. The sample is then the centroid of that quad and the scale and
+    rotation of the similarity fitted from the reference target to it, as `tracking/track` fits each frame."""
+    index = frame_index(frame_times, time)
+    base = next(sample for sample in walk if frame_index(frame_times, sample["time"]) == index)
+    samples = []
+    for sample in walk:
+        quad = sample["quad"] if "quad" in sample else [carried_by(sample, base, point) for point in target]
+        scale, rotation = similarity(reference, quad)
+        fitted = {
+            "time": sample["time"],
+            "position": [rounded(number) for number in centroid(quad)],
+            "scale": rounded(scale),
+            "rotation": rounded(rotation),
+        }
+        if "quad" in sample:
+            fitted["quad"] = sample["quad"]
+        samples.append(fitted)
+    return samples
+
+
+def carried_by(sample, base, point):
+    """A point carried by the motion a sample gives from the reference sample `base`, M(x) = (s / s0) R(theta - theta0)
+    (x - p0) + p, with theta in degrees, clockwise positive in y-down pixels."""
+    scale = sample.get("scale", 1) / base.get("scale", 1)
+    angle = math.radians(sample.get("rotation", 0) - base.get("rotation", 0))
+    x, y = point[0] - base["position"][0], point[1] - base["position"][1]
+    return [
+        scale * (math.cos(angle) * x - math.sin(angle) * y) + sample["position"][0],
+        scale * (math.sin(angle) * x + math.cos(angle) * y) + sample["position"][1],
+    ]
+
+
+def similarity(starts, ends):
+    """The scale and the rotation in degrees of the similarity that takes points nearest by least squares to other
+    points in the same order: with each taken about its centroid, a is the sum of p' . q', b the sum of p' x q' and
+    spread the sum of |p'|^2, so s cos theta = a / spread and s sin theta = b / spread."""
+    px, py = centroid(starts)
+    qx, qy = centroid(ends)
+    a = b = spread = 0.0
+    for (x, y), (u, v) in zip(starts, ends):
+        x, y, u, v = x - px, y - py, u - qx, v - qy
+        a += x * u + y * v
+        b += x * v - y * u
+        spread += x * x + y * y
+    return math.hypot(a, b) / spread, math.degrees(math.atan2(b, a))
+
+
+def motion_data(samples, time, request, frame_times):
+    """The motion data a request is filled with: the samples, in time order, with their rotations turned so that each
+    is the one nearest the rotation of the sample beside it towards the reference frame, the parts of the motion the
+    request takes, and a quad where the clip has a corner pin to take it, as spans of neighbouring frames with the gaps
+    between them written as the request's gaps says."""
+    reference = next(index for index, sample in enumerate(samples) if frame_index(frame_times, sample["time"]) == frame_index(frame_times, time))
+    samples = turned(samples, reference)
+    quads = request.parts is None and request.clip.written("cornerPin")
+    samples = [kept(sample, request.parts, samples[reference], quads) for sample in samples]
+    return {"time": time, "spans": filled(spans_in(samples, frame_times), request.gaps, frame_times)}
+
+
+def turned(samples, reference):
+    """The samples with each rotation moved by whole turns to the one nearest the rotation of the sample beside it
+    towards the reference sample, so a target that turns past half a turn goes on turning, as a span interpolates."""
+    samples = [dict(sample) for sample in samples]
+    order = list(range(reference + 1, len(samples))) + list(range(reference - 1, -1, -1))
+    for index in order:
+        if "rotation" not in samples[index]:
+            continue
+        beside = samples[index - 1 if index > reference else index + 1].get("rotation", 0)
+        rotation = samples[index]["rotation"]
+        samples[index]["rotation"] = rounded(rotation + 360 * round((beside - rotation) / 360))
+    return samples
+
+
+def kept(sample, parts, reference, quads):
+    """A sample with the parts of the motion a request takes: scale 1 where `scale` is not among them, rotation 0 where
+    `rotation` is not, and the reference sample's position where `position` is not, so the clip scales and turns about
+    where its target stands on the reference frame. `parts` is None for the whole motion. Its quad is kept where
+    `quads` is."""
+    def takes(part):
+        return parts is None or part in parts
+    written = {
+        "time": sample["time"],
+        "position": sample["position"] if takes("position") else reference["position"],
+        "scale": sample.get("scale", 1) if takes("scale") else 1,
+        "rotation": sample.get("rotation", 0) if takes("rotation") else 0,
+    }
+    if quads and "quad" in sample:
+        written["quad"] = sample["quad"]
+    return written
+
+
+def spans_in(samples, frame_times):
+    """The samples as spans, each a run of samples of neighbouring frames of the media, in time order."""
+    spans = []
+    for sample in samples:
+        index = frame_index(frame_times, sample["time"])
+        if spans and index == frame_index(frame_times, spans[-1][-1]["time"]) + 1:
+            spans[-1].append(sample)
+        else:
+            spans.append([sample])
+    return spans
+
+
+def filled(spans, gaps, frame_times):
+    """The spans with each gap between two of them written as `gaps` says: `hide` leaves the spans as they are, `hold`
+    joins two with a sample on the gap's last frame that holds the last sample before it, and `interpolate` joins
+    them, so the motion moves straight across the gap."""
+    if gaps == "hide":
+        return spans
+    joined = [list(spans[0])]
+    for span in spans[1:]:
+        if gaps == "hold":
+            last = frame_times[frame_index(frame_times, span[0]["time"]) - 1]
+            joined[-1].append(dict(joined[-1][-1], time=last))
+        joined[-1] += span
+    return joined
+
+
+def centroid(points):
+    return sum(point[0] for point in points) / len(points), sum(point[1] for point in points) / len(points)
+
+
+def frame_index(frame_times, time):
+    """The index of the frame of a media whose presentation interval holds a media time, the last frame at or before
+    it, so a time that names a frame names it whether or not it matches its time to the microsecond."""
+    return max(bisect.bisect_right(frame_times, rounded(time)) - 1, 0)
+
+
+def spans_of(samples, lies, frame_times):
+    """The spans a target was tracked over and the spans of the frames asked it was lost on, each `[first, last]`,
+    the media times of its first and its last frame as `probe --frames` gives them, in time order. A span is a run of
+    neighbouring frames of the media, so two frames tracked with no frame of the media between them are in one span,
+    and a frame asked is lost where no sample names it. The frames asked are those from `first` to `last` of the
+    clip's `motion` entry, and the frames tracked may reach past them."""
+    tracked_indices = {frame_index(frame_times, sample["time"]) for sample in samples}
+    first, last = (frame_index(frame_times, time) for time in (lies["first"], lies["last"]))
+    lost = [index for index in range(first, last + 1) if index not in tracked_indices]
+    return [[frame_times[start], frame_times[end]] for start, end in runs(tracked_indices)], \
+        [[frame_times[start], frame_times[end]] for start, end in runs(lost)]
+
+
+def runs(indices):
+    """The runs of consecutive indices, each `[first, last]`, in order."""
+    spans = []
+    for index in sorted(indices):
+        if spans and index == spans[-1][1] + 1:
+            spans[-1][1] = index
+        else:
+            spans.append([index, index])
+    return spans
+
+
+def lost_text(entry):
+    """The line standard error gives for a request whose target was lost on a frame asked, None for one tracked over
+    every frame asked. Each span names its first and its last frame, and a span of one frame its time alone."""
+    if not entry["lost"]:
+        return None
+    tracked = " and ".join(span_text(span) for span in entry["tracked"])
+    lost = " and ".join(span_text(span) for span in entry["lost"])
+    return f"{entry['place']}: motion: the target is tracked in {entry['media']} {tracked}, and lost {lost}"
+
+
+def low_confidence_text(entry):
+    """The line standard error gives for a request whose target was tracked on some frames with a confidence below the
+    least asked, None for one with no such frame."""
+    if not entry["lowConfidence"]:
+        return None
+    low = " and ".join(span_text(span) for span in entry["lowConfidence"])
+    return (
+        f"{entry['place']}: motion: the target is tracked in {entry['media']} with a confidence below the least asked "
+        f"{low}, where it may lie off the target"
+    )
+
+
+def span_text(span):
+    """A span of frames in words: `from <first> to <last>`, or `at <time>` for one frame."""
+    first, last = span
+    return f"at {number_text(first)}" if first == last else f"from {number_text(first)} to {number_text(last)}"
+
+
+# MARK: - The tool
+
+def parse(arguments):
+    """The global options of frames, the tracker of the run, the options of the least confidence and what a frame
+    below it does as tracking/track takes them, the document's path and the report's path, the tracker and the
+    report's path None where they are not given."""
+    names = ("--tracker",) + CONFIDENCE_OPTIONS
+    options, values, document, report = tool_support.parse(arguments, USAGE, names)
+    confidence = [item for name in CONFIDENCE_OPTIONS if values[name] is not None for item in (name, values[name])]
+    return options, values["--tracker"], confidence, document, report
+
+
+def run(arguments, executable):
+    """The document with every request of this tool filled, and the report of each, in the order of the document.
+    `executable` is the frames that runs the tool, which every frames command it needs is run with, or None where no
+    frames gave it."""
+    options, tracker, confidence, path, report_path = parse(arguments)
+    document = load(path)
+    clips = every_clip(document)
+    requests = [request for request in (request_of(clip) for clip in clips) if request is not None]
+    for request in requests:
+        check_filled(request)
+    if not requests:
+        return document, report_path, []
+
+    if executable is None:
+        raise Stop(f"FRAMES_EXECUTABLE is not set: the tool is run by frames, as frames {TOOL.name}")
+    frames = Frames(executable, options, tracker, confidence)
+
+    with tempfile.TemporaryDirectory(prefix="follow-") as directory:
+        times = TOOL.sequence_times(frames, document, clips, directory)
+        filled = [track_request(request, frames, times[request.clip.nested]) for request in requests]
+    for request, (motion, _) in zip(requests, filled):
+        request.clip.value["motion"] = motion
+    return document, report_path, [entry for _, entry in filled]
+
+
+def main():
+    try:
+        document, report_path, filled = run(sys.argv[1:], os.environ.get("FRAMES_EXECUTABLE"))
+        if report_path is not None:
+            TOOL.write_report(report_path, filled)
+    except Stop as stop:
+        print(f"{TOOL.name}: {stop}", file=sys.stderr)
+        return 1
+    for entry in filled:
+        for line in (lost_text(entry), low_confidence_text(entry)):
+            if line is not None:
+                print(f"{TOOL.name}: {line}", file=sys.stderr)
+    json.dump(document, sys.stdout, ensure_ascii=False, indent=2)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

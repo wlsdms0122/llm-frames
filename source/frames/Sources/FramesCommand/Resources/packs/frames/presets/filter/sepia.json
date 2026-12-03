@@ -1,0 +1,8 @@
+{
+  "description": "An old brown photo, muted and faded.",
+  "ops": [
+    { "kind": "levels", "input": [0, 1], "output": [0.05, 0.78] },
+    { "kind": "sepia", "amount": 1 },
+    { "kind": "contrast", "amount": 0.92 }
+  ]
+}

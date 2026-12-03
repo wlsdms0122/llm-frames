@@ -1,0 +1,6 @@
+{
+  "description": "Warmer light, towards yellow.",
+  "ops": [
+    { "kind": "temperature", "kelvin": 1000 }
+  ]
+}

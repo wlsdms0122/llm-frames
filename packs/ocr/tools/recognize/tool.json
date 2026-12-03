@@ -1,0 +1,4 @@
+{
+  "description": "Prints the lines of text Vision recognises in an image, a page of a PDF, or frames of a video or an image sequence, each with its rectangle in media pixels",
+  "run": "recognize"
+}

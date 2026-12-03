@@ -1,0 +1,13 @@
+{
+  "kind": "sequence",
+  "format": { "size": [800, 450], "fps": 25 },
+  "theme": { "styles": { "line": { "size": 48, "weight": "regular", "align": "left", "color": "#1E2630" } } },
+  "storyline": [
+    { "id": "ground", "kind": "solid", "color": "#F4F1EA", "duration": 1,
+      "connected": [
+        { "kind": "title", "text": "Invoice 2026-11", "style": "line", "anchor": "top-left", "position": [36, 40] },
+        { "kind": "title", "text": "Paper 12.00", "style": "line", "anchor": "top-left", "position": [36, 180] },
+        { "kind": "title", "text": "Total 42,000", "style": "line", "anchor": "top-left", "position": [458, 340] }
+      ] }
+  ]
+}

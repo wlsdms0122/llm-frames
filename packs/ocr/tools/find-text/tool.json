@@ -1,0 +1,4 @@
+{
+  "description": "Fills each ocr/find-text request, an area named by its text on screen, with the rectangle ocr/recognize finds for it",
+  "run": "find-text"
+}

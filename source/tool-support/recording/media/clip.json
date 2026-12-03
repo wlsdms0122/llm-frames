@@ -1,0 +1,12 @@
+{
+  "kind": "sequence",
+  "format": { "size": [1280, 720], "fps": 25 },
+  "theme": { "styles": { "line": { "size": 48, "weight": "regular", "align": "left" } } },
+  "storyline": [
+    { "id": "ground", "kind": "solid", "color": "#1E2630", "duration": 4,
+      "connected": [
+        { "at": [0, 2], "kind": "title", "text": "Price 4.50", "style": "line", "anchor": "top-left", "position": [100, 110] },
+        { "at": [2, 4], "kind": "title", "text": "Price 6.00", "style": "line", "anchor": "top-left", "position": [700, 510] }
+      ] }
+  ]
+}

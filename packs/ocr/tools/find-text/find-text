@@ -1,0 +1,452 @@
+#!/usr/bin/env python3
+"""ocr/find-text: fills each `ocr/find-text` request of a document with the rectangle `frames ocr/recognize` finds for
+its text.
+
+A request is an object with the key `tool` that stands where a value is still to be found, and the requests this tool
+fills are those whose `tool` is `ocr/find-text`, standing where an area does. It asks frames where and when each one is
+searched, reads the media with `frames ocr/recognize --json`, and prints the same document with each of its requests
+replaced by a rectangle in the media pixels it is written in, and with `--report` writes what it filled. A request
+inside a compound clip written as a sequence object is read from `frames timeline --nested`, on the nested sequence's
+own clock. A request for any other tool is left as written. It reads only frames' machine output and never a resolved
+document.
+"""
+
+import json
+import os
+import sys
+import tempfile
+
+# The pack is installed by copying its directory as it stands, so no bytecode is written beside the tool.
+sys.dont_write_bytecode = True
+
+import tool_support
+from tool_support import Stop, Tool, every_clip, is_number, load, number_text, quoted, requests_in, rounded
+
+TOOL = Tool("ocr/find-text", __file__)
+TEXT_KEYS = {"tool", "text", "nth", "padding", "aspectRatio"}
+RANGE_KEYS = {"tool", "from", "to", "fromNth", "toNth", "padding", "aspectRatio"}
+USAGE = """frames ocr/find-text <document.json | -> [--languages <tag>[,<tag>...]] [--report <report.json>]
+
+Prints the document with every request for ocr/find-text, standing where an area does, replaced by the rectangle
+`frames ocr/recognize` finds, in the media pixels the area is written in:
+
+  {"tool": "ocr/find-text", "text": t, "nth": n, "padding": p}   the recognised line that contains t
+  {"tool": "ocr/find-text", "from": a, "to": b, "fromNth": n, "toNth": m, "padding": p}
+                                                                 the lines from the one with a to the one with b
+
+Either takes "aspectRatio": [w, h], which grows the padded rectangle to that ratio inside the picture searched.
+
+A request inside a compound clip written as a sequence object is searched on the nested sequence's own clock. A
+request among a template instance's arguments stops. A request for any other tool is left as written.
+
+  <document.json | ->           The document, as an absolute path, or - for standard input.
+  --languages <tag>[,<tag>...]  The recognition languages passed to `frames ocr/recognize --languages`. Default:
+                                detected.
+  --report <report.json>        Writes each request filled with the media, frame and lines it matched, as an
+                                absolute .json path. Default: none.
+  --help                        Prints this help.
+
+The global options of frames given before `ocr/find-text` are passed to every frames command it runs, `ocr/recognize`
+among them, which passes them on to the frames commands it runs. The frames it runs is the one that runs it, whose
+executable frames gives in FRAMES_EXECUTABLE."""
+
+
+# MARK: - Frames
+
+class Frames(tool_support.Frames):
+    """Runs frames commands with the global options frames gave the tool, `ocr/recognize` among them, and reads their
+    machine output."""
+
+    def __init__(self, executable, options):
+        super().__init__(executable, options)
+        self.readings = {}
+
+    def recognize(self, picture, color_space, languages):
+        """What `ocr/recognize --json` reads in a picture: its size and the lines of its one frame."""
+        key = (picture.path, picture.time, picture.page, picture.fps, color_space, languages)
+        if key not in self.readings:
+            arguments = ["ocr/recognize", picture.path, "--json"]
+            if picture.fps is not None:
+                arguments += ["--fps", number_text(picture.fps)]
+            if picture.time is not None:
+                arguments += ["--at", number_text(picture.time)]
+            if picture.page is not None:
+                arguments += ["--page", str(picture.page)]
+            if color_space is not None:
+                arguments += ["--color-space", color_space]
+            if languages is not None:
+                arguments += ["--languages", languages]
+            report = self.report(arguments)
+            self.readings[key] = Reading(report["size"], report["frames"][0]["lines"])
+        return self.readings[key]
+
+
+class Reading:
+    """The lines `ocr/recognize` recognises in one picture, and the picture's size, in the pixels the lines are in."""
+
+    def __init__(self, size, lines):
+        self.size = size
+        self.lines = lines
+
+
+# MARK: - Requests
+
+def text_form_kind(value):
+    """`text` for a request that names one text, `range` for one that names the lines from one text to another."""
+    return "text" if "text" in value else "range"
+
+
+def check_text_form(value, where):
+    if "text" not in value and "from" not in value and "to" not in value:
+        raise Stop(f"{where}: an ocr/find-text request names text, or the lines from one text to another with from and to")
+    kind = text_form_kind(value)
+    keys = TEXT_KEYS if kind == "text" else RANGE_KEYS
+    unknown = sorted(set(value) - keys)
+    if unknown:
+        raise Stop(f"{where}: unknown key {quoted(unknown[0])} in an ocr/find-text request. Allowed: {', '.join(sorted(keys))}")
+    texts = ["text"] if kind == "text" else ["from", "to"]
+    for key in texts:
+        if not isinstance(value.get(key), str) or not squeeze(value[key]):
+            raise Stop(f"{where}: {key} needs text that is not only whitespace")
+    for key in ("nth", "fromNth", "toNth"):
+        if key in value and (not isinstance(value[key], int) or isinstance(value[key], bool) or value[key] < 0):
+            raise Stop(f"{where}: {key} is a whole number, 0 or more")
+    padding = value.get("padding", 0)
+    if not is_number(padding) or padding < 0:
+        raise Stop(f"{where}: padding is a number, 0 or more")
+    ratio = value.get("aspectRatio", [1, 1])
+    if not isinstance(ratio, list) or len(ratio) != 2 or not all(is_number(part) and part > 0 for part in ratio):
+        raise Stop(f"{where}: aspectRatio is [w, h], two numbers above 0")
+
+
+def squeeze(text):
+    return "".join(text.split())
+
+
+def matches(lines, text):
+    wanted = squeeze(text)
+    return [line for line in lines if wanted in squeeze(line["text"])]
+
+
+def pick(lines, text, nth, where, source):
+    found = matches(lines, text)
+    if nth is None:
+        if len(found) == 1:
+            return found[0]
+        if not found:
+            raise Stop(f"{where}: {quoted(text)} (no nth) matches no recognised line in {source}")
+        listed = "\n".join(f"  {rect_text(line['rect'])}  {line['text']}" for line in found)
+        raise Stop(f"{where}: {quoted(text)} matches {len(found)} lines in {source}, so it needs an nth:\n{listed}")
+    if nth >= len(found):
+        raise Stop(f"{where}: {quoted(text)} nth {nth} is past the {len(found)} recognised lines that contain it in {source}")
+    return found[nth]
+
+
+def find(form, reading, where, source):
+    """The rectangle a request names among the lines of one picture, padding and aspect ratio included, and the
+    lines it matched, in `ocr/recognize`'s order."""
+    lines = reading.lines
+    if text_form_kind(form) == "text":
+        matched = [pick(lines, form["text"], form.get("nth"), where, source)]
+    else:
+        first = pick(lines, form["from"], form.get("fromNth"), f"{where} (from)", source)
+        last = pick(lines, form["to"], form.get("toNth"), f"{where} (to)", source)
+        top = min(first["rect"][1], last["rect"][1])
+        bottom = max(first["rect"][1] + first["rect"][3], last["rect"][1] + last["rect"][3])
+        matched = [
+            line for line in lines
+            if line is first or line is last or top <= line["rect"][1] + line["rect"][3] / 2 <= bottom
+        ]
+    rect = bounding([line["rect"] for line in matched])
+    padding = form.get("padding", 0)
+    rect = [rect[0] - padding, rect[1] - padding, rect[2] + 2 * padding, rect[3] + 2 * padding]
+    if "aspectRatio" in form:
+        rect = fitted(rect, form["aspectRatio"], reading.size, where, source)
+    return [rounded(value) for value in rect], matched
+
+
+def fitted(rect, ratio, size, where, source):
+    """The part of a rectangle inside a picture of `size`, grown about its centre along one axis to `ratio`, then
+    slid to lie inside the picture."""
+    width, height = size
+    left, top = max(rect[0], 0), max(rect[1], 0)
+    right, bottom = min(rect[0] + rect[2], width), min(rect[1] + rect[3], height)
+    inside = [left, top, right - left, bottom - top]
+    wanted = ratio[0] / ratio[1]
+    if inside[2] / inside[3] < wanted:
+        grown = [inside[3] * wanted, inside[3]]
+    else:
+        grown = [inside[2], inside[2] / wanted]
+    if rounded(grown[0]) > width or rounded(grown[1]) > height:
+        raise Stop(f"{where}: {source} is {number_text(width)}x{number_text(height)}, which holds no rectangle of aspect ratio {number_text(ratio[0])}:{number_text(ratio[1])} around {rect_text(inside)}, the padded text inside it")
+    grown = [min(grown[0], width), min(grown[1], height)]
+    x = min(max(left + inside[2] / 2 - grown[0] / 2, 0), width - grown[0])
+    y = min(max(top + inside[3] / 2 - grown[1] / 2, 0), height - grown[1])
+    return [x, y, grown[0], grown[1]]
+
+
+def bounding(rects):
+    left = min(rect[0] for rect in rects)
+    top = min(rect[1] for rect in rects)
+    right = max(rect[0] + rect[2] for rect in rects)
+    bottom = max(rect[1] + rect[3] for rect in rects)
+    return [left, top, right - left, bottom - top]
+
+
+# MARK: - Walking the document
+
+class Found:
+    """A request of this tool in the document: where it is, the container that holds it and its key there."""
+
+    def __init__(self, clip, path, holder, key, keyframe, role):
+        self.clip = clip
+        self.path = path
+        self.holder = holder
+        self.key = key
+        self.keyframe = keyframe
+        self.role = role
+
+    @property
+    def form(self):
+        return self.holder[self.key]
+
+    @property
+    def where(self):
+        return f"{self.clip.place}: {self.path}"
+
+
+def forms_in_area(holder, key, path, sink, role):
+    if TOOL.is_own(holder.get(key) if isinstance(holder, dict) else None):
+        sink.append((path, holder, key, role))
+
+
+def forms_in_point(holder, key, path, sink, role):
+    point = holder[key] if isinstance(holder, (dict, list)) else None
+    if isinstance(point, dict) and "area" in point:
+        forms_in_area(point, "area", f"{path}.area", sink, role)
+
+
+def forms_in_points(holder, key, path, sink, role):
+    """A list of points, such as a `cornerPin`."""
+    points = holder.get(key)
+    if isinstance(points, list):
+        for index in range(len(points)):
+            forms_in_point(points, index, f"{path}[{index}]", sink, role)
+
+
+def forms_in_vertices(holder, key, path, sink, role):
+    """A path's `points`, where every object is a vertex whose `vertex` is its point."""
+    vertices = holder.get(key)
+    if isinstance(vertices, list):
+        for index, vertex in enumerate(vertices):
+            if isinstance(vertex, dict) and "vertex" in vertex:
+                forms_in_point(vertex, "vertex", f"{path}[{index}].vertex", sink, role)
+
+
+def forms_in_masks(holder, path, sink):
+    masks = holder.get("mask")
+    entries = [(masks, "mask")] if isinstance(masks, dict) else [
+        (mask, f"mask[{index}]") for index, mask in enumerate(masks) if isinstance(mask, dict)
+    ] if isinstance(masks, list) else []
+    for mask, name in entries:
+        forms_in_area(mask, "area", f"{path}{name}.area", sink, "mask")
+        forms_in_vertices(mask, "points", f"{path}{name}.points", sink, "mask")
+        if "position" in mask:
+            forms_in_point(mask, "position", f"{path}{name}.position", sink, "mask")
+
+
+def forms_in_values(holder, path, sink):
+    """Every request of this tool among the area and point keys of a clip or a keyframe."""
+    forms_in_area(holder, "crop", f"{path}crop", sink, "crop")
+    forms_in_area(holder, "area", f"{path}area", sink, "space")
+    forms_in_vertices(holder, "points", f"{path}points", sink, "space")
+    forms_in_points(holder, "cornerPin", f"{path}cornerPin", sink, "space")
+    if "position" in holder:
+        forms_in_point(holder, "position", f"{path}position", sink, "space")
+    forms_in_masks(holder, path, sink)
+
+
+def text_forms(clip):
+    sink = []
+    forms_in_values(clip.value, "", sink)
+    found = [Found(clip, path, holder, key, None, role) for path, holder, key, role in sink]
+    for index, keyframe in enumerate(clip.value.get("keyframes") or []):
+        if isinstance(keyframe, dict):
+            sink = []
+            forms_in_values(keyframe, f"keyframes[{index}].", sink)
+            found += [Found(clip, path, holder, key, index, role) for path, holder, key, role in sink]
+    return found
+
+
+def check_placed(clip, found):
+    """Stops on a request of this tool that stands where no area does."""
+    placed = {id(entry.form) for entry in found}
+    for holder, key, path in requests_in(clip.value, "", []):
+        if TOOL.is_own(holder[key]) and id(holder[key]) not in placed:
+            raise Stop(f"{clip.place}: {path}: an ocr/find-text request stands where an area does, as a crop, an area, a mask's area or the area of a point")
+
+
+# MARK: - Where a request is searched
+
+def refuse(found, reason):
+    raise Stop(f"{found.where}: the place is not in a medium's pixels, so its text cannot be searched: {reason}")
+
+
+def searched_place(found, times):
+    """The place of the clip whose media a request is searched in: the clip whose media pixels its entry reports as
+    the space the key is written in, `ownSpace` for a crop and a mask and `space` for every other key."""
+    entry = times.entry(found.clip.place)
+    space = entry["ownSpace"] if found.role in ("crop", "mask") else entry["space"]
+    if space is None:
+        refuse(found, "an audio clip has no picture")
+    if space["kind"] == "output":
+        refuse(found, "it is written in output pixels")
+    if space["kind"] == "text":
+        refuse(found, f"it is written in the text box of {space['clip']}")
+    if space["kind"] == "box":
+        refuse(found, f"it is written in the box of {space['clip']}" + clip_area_hint(found, times.entry(space["clip"])))
+    if times.entry(space["clip"])["kind"] == "compound":
+        refuse(found, f"it is written in the media pixels of {space['clip']}, a compound clip or template instance, whose picture is drawn, not read")
+    return space["clip"]
+
+
+def clip_area_hint(found, parent):
+    """How a place in the box of a parent rect or ellipse is written: as that parent's clip area, which an area and
+    the area of a point take in the space a parent gives its children. A crop and a mask lie in the clip's own box,
+    where a clip area stops, so they get none, and so does a title's box, whose text `evaluate` reports. A parent is
+    named by its id, so it has one."""
+    if found.role != "space" or parent["kind"] not in ("rect", "ellipse"):
+        return ""
+    area = {"clip": parent["id"]}
+    if is_point(found):
+        written = {"area": area, "point": found.holder["point"]} if "point" in found.holder else {"area": area}
+    else:
+        written = area
+    return f", a {parent['kind']} placed by width and height, so write the place as that clip's area: {quoted(written)}"
+
+
+def is_point(found):
+    """Whether a request stands as the area of a point, held by the point and not by the clip or a keyframe."""
+    keyframes = found.clip.value.get("keyframes") or []
+    keyframe = keyframes[found.keyframe] if found.keyframe is not None else None
+    return found.holder is not found.clip.value and found.holder is not keyframe
+
+
+# MARK: - The frame searched
+
+class Picture:
+    """One picture to read: a media file or an image sequence's directory with its rate, the media time of a frame
+    of a video or an image sequence, and a PDF page."""
+
+    def __init__(self, path, time, page, fps):
+        self.path = path
+        self.time = time
+        self.page = page
+        self.fps = fps
+
+    def describe(self):
+        where = self.path + (f" page {self.page}" if self.page is not None else "")
+        return where + (f" at {number_text(self.time)}" if self.time is not None else "")
+
+
+def picture_of(found, searched, times):
+    """The picture a request is searched in: the frame of the searched clip's media its time map shows at the
+    sequence time the form takes effect at, the clip's instant or a keyframe's `at` carried by the clip's clock."""
+    entry = times.entry(found.clip.place)
+    if found.keyframe is None:
+        instant = entry["instant"]
+    else:
+        at = found.clip.value["keyframes"][found.keyframe].get("at")
+        if not isinstance(at, (int, float)) or isinstance(at, bool):
+            raise Stop(f"{found.clip.place}: keyframes[{found.keyframe}] needs a number at")
+        clock = entry["clock"]
+        instant = rounded(clock["origin"] + at / clock["speed"])
+    shown = times.shown(searched, instant)
+    return picture(shown, shown["mediaTime"])
+
+
+def picture(entry, time):
+    """A clip's media read at a media time: a still or a page as it is, and a video or an image sequence, at the rate
+    its entry reports, at the time."""
+    if entry["kind"] in ("image", "page"):
+        return Picture(entry["media"], None, entry["page"], None)
+    return Picture(entry["media"], time, None, entry["fps"])
+
+
+# MARK: - The tool
+
+def rect_text(rect):
+    return "[" + ", ".join(number_text(value) for value in rect) + "]"
+
+
+def parse(arguments):
+    """The global options of frames, the document's path, the recognition languages and the report's path, the last
+    two None where they are not given."""
+    options, values, document, report = tool_support.parse(arguments, USAGE, ("--languages",))
+    return options, document, values["--languages"], report
+
+
+def run(arguments, executable):
+    """The document with every request of this tool filled, and the report of each, in the order of the document.
+    `executable` is the frames that runs the tool, which every frames command it needs is run with, or None where no
+    frames gave it."""
+    options, path, languages, report_path = parse(arguments)
+    document = load(path)
+    clips = every_clip(document)
+    found = [entry for clip in clips for entry in text_forms(clip)]
+    for clip in clips:
+        TOOL.check_template_arguments(clip, "an ocr/find-text request", "the rectangle")
+        check_placed(clip, [entry for entry in found if entry.clip is clip])
+    for entry in found:
+        check_text_form(entry.form, entry.where)
+    if not found:
+        return document, report_path, []
+
+    if executable is None:
+        raise Stop(f"FRAMES_EXECUTABLE is not set: the tool is run by frames, as frames {TOOL.name}")
+    frames = Frames(executable, options)
+
+    with tempfile.TemporaryDirectory(prefix="find-text-") as directory:
+        times = TOOL.sequence_times(frames, document, clips, directory)
+        searched = [searched_place(entry, times[entry.clip.nested]) for entry in found]
+        filled = []
+        for entry, place in zip(found, searched):
+            scope = times[entry.clip.nested]
+            read = picture_of(entry, place, scope)
+            reading = frames.recognize(read, scope.written(place).value.get("colorSpace"), languages)
+            rect, lines = find(entry.form, reading, entry.where, read.describe())
+            filled.append(report_entry(entry, read, lines, rect))
+    for entry, item in zip(found, filled):
+        entry.holder[entry.key] = item["rect"]
+    return document, report_path, filled
+
+
+def report_entry(found, read, lines, rect):
+    """What the report gives for one request filled, the request as written before it is replaced."""
+    return {
+        "place": found.clip.place,
+        "key": found.path,
+        "request": json.loads(json.dumps(found.form)),
+        "media": read.path,
+        "mediaTime": read.time,
+        "page": read.page,
+        "lines": [{"text": line["text"], "rect": line["rect"]} for line in lines],
+        "rect": rect,
+    }
+
+
+def main():
+    try:
+        document, report_path, filled = run(sys.argv[1:], os.environ.get("FRAMES_EXECUTABLE"))
+        if report_path is not None:
+            TOOL.write_report(report_path, filled)
+    except Stop as stop:
+        print(f"{TOOL.name}: {stop}", file=sys.stderr)
+        return 1
+    json.dump(document, sys.stdout, ensure_ascii=False, indent=2)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

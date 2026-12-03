@@ -1,0 +1,6 @@
+{
+  "description": "Crisper edges and fine detail.",
+  "ops": [
+    { "kind": "sharpen", "amount": 0.6, "radius": 1 }
+  ]
+}

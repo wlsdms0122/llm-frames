@@ -1,0 +1,17 @@
+{
+  "kind": "sequence",
+  "format": { "size": [640, 360], "fps": 25 },
+  "theme": { "styles": { "label": { "size": 72, "weight": "bold", "color": "#1E2630" } } },
+  "storyline": [
+    { "id": "ground", "kind": "solid", "color": "#1E2630", "duration": 3,
+      "connected": [
+        { "at": [0, 1.6], "kind": "title", "text": "Total 42,000", "style": "subtitle", "position": [346, 129] },
+        { "at": [1.88, 2.12], "kind": "title", "text": "Total 42,000", "style": "subtitle", "position": [346, 129] },
+        { "at": [2.4, 3], "kind": "title", "text": "Total 42,000", "style": "subtitle", "position": [346, 129] },
+        { "id": "card", "at": [0, 3], "kind": "rect", "width": 128, "height": 88, "fill": "#F59E0B",
+          "stroke": { "width": 4, "paint": "#FFFFFF" },
+          "keyframes": [ { "at": 0, "position": [148, 251.333333] }, { "at": 3, "position": [448, 211.333333] } ] },
+        { "at": [0, 3], "parent": "card", "kind": "title", "text": "Card", "style": "label", "position": [64, 44] }
+      ] }
+  ]
+}

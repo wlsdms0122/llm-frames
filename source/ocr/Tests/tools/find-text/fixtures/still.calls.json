@@ -1,0 +1,1122 @@
+[
+ {
+  "arguments": [
+   "timeline",
+   "<document>",
+   "--json"
+  ],
+  "output": {
+   "timeline": "0.1.0",
+   "duration": 4,
+   "storyline": [
+    {
+     "place": "storyline[0]#board",
+     "id": "board",
+     "kind": "image",
+     "media": "/media/board.png",
+     "page": null,
+     "edit": [
+      0,
+      2
+     ],
+     "drawn": [
+      0,
+      2
+     ],
+     "clip": [
+      0,
+      2
+     ],
+     "sound": null,
+     "speed": 1,
+     "timeRemap": false,
+     "transition": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "output",
+      "clip": null
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "motion": null
+    },
+    {
+     "place": "storyline[1]#zoom",
+     "id": "zoom",
+     "kind": "image",
+     "media": "/media/board.png",
+     "page": null,
+     "edit": [
+      2,
+      4
+     ],
+     "drawn": [
+      2,
+      4
+     ],
+     "clip": [
+      0,
+      2
+     ],
+     "sound": null,
+     "speed": 1,
+     "timeRemap": false,
+     "transition": null,
+     "fps": null,
+     "instant": 2,
+     "clock": {
+      "clip": "storyline[1]#zoom",
+      "origin": 2,
+      "speed": 1
+     },
+     "space": {
+      "kind": "output",
+      "clip": null
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[1]#zoom"
+     },
+     "motion": null
+    }
+   ],
+   "clips": [
+    {
+     "place": "storyline[0]#board.connected[0]#sour",
+     "id": "sour",
+     "kind": "rect",
+     "media": null,
+     "page": null,
+     "visible": [
+      0,
+      2
+     ],
+     "uncovered": [],
+     "held": [],
+     "sound": null,
+     "lane": 1,
+     "storyline": "storyline[0]#board",
+     "parent": "storyline[0]#board",
+     "animation": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "motion": null
+    },
+    {
+     "place": "storyline[0]#board.connected[1]#total",
+     "id": "total",
+     "kind": "rect",
+     "media": null,
+     "page": null,
+     "visible": [
+      0,
+      2
+     ],
+     "uncovered": [],
+     "held": [],
+     "sound": null,
+     "lane": 1,
+     "storyline": "storyline[0]#board",
+     "parent": "storyline[0]#board",
+     "animation": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "motion": null
+    },
+    {
+     "place": "storyline[0]#board.connected[2]#range",
+     "id": "range",
+     "kind": "rect",
+     "media": null,
+     "page": null,
+     "visible": [
+      0,
+      2
+     ],
+     "uncovered": [],
+     "held": [],
+     "sound": null,
+     "lane": 1,
+     "storyline": "storyline[0]#board",
+     "parent": "storyline[0]#board",
+     "animation": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "motion": null
+    },
+    {
+     "place": "storyline[0]#board.connected[3]#note",
+     "id": "note",
+     "kind": "title",
+     "media": null,
+     "page": null,
+     "visible": [
+      0,
+      2
+     ],
+     "uncovered": [],
+     "held": [],
+     "sound": null,
+     "lane": 1,
+     "storyline": "storyline[0]#board",
+     "parent": "storyline[0]#board",
+     "animation": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "ownSpace": {
+      "kind": "text",
+      "clip": "storyline[0]#board.connected[3]#note"
+     },
+     "motion": null
+    }
+   ]
+  }
+ },
+ {
+  "arguments": [
+   "timeline",
+   "<document>",
+   "--at",
+   "0",
+   "--json"
+  ],
+  "output": {
+   "timeline": "0.1.0",
+   "duration": 4,
+   "time": 0,
+   "storyline": [
+    {
+     "place": "storyline[0]#board",
+     "id": "board",
+     "kind": "image",
+     "media": "/media/board.png",
+     "page": null,
+     "edit": [
+      0,
+      2
+     ],
+     "drawn": [
+      0,
+      2
+     ],
+     "clip": [
+      0,
+      2
+     ],
+     "sound": null,
+     "speed": 1,
+     "timeRemap": false,
+     "transition": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "output",
+      "clip": null
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "motion": null,
+     "clipTime": 0,
+     "mediaTime": 0,
+     "frameBlend": null,
+     "box": {
+      "rect": [
+       0,
+       0,
+       1280,
+       720
+      ],
+      "quad": [
+       [
+        0,
+        0
+       ],
+       [
+        1920,
+        0
+       ],
+       [
+        1920,
+        1080
+       ],
+       [
+        0,
+        1080
+       ]
+      ]
+     },
+     "masks": []
+    },
+    {
+     "place": "storyline[1]#zoom",
+     "id": "zoom",
+     "kind": "image",
+     "media": "/media/board.png",
+     "page": null,
+     "edit": [
+      2,
+      4
+     ],
+     "drawn": [
+      2,
+      4
+     ],
+     "clip": [
+      0,
+      2
+     ],
+     "sound": null,
+     "speed": 1,
+     "timeRemap": false,
+     "transition": null,
+     "fps": null,
+     "instant": 2,
+     "clock": {
+      "clip": "storyline[1]#zoom",
+      "origin": 2,
+      "speed": 1
+     },
+     "space": {
+      "kind": "output",
+      "clip": null
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[1]#zoom"
+     },
+     "motion": null,
+     "clipTime": -2,
+     "mediaTime": 0,
+     "frameBlend": null,
+     "box": {
+      "rect": [
+       -0.388889,
+       0,
+       1.777778,
+       1
+      ],
+      "quad": [
+       [
+        0,
+        0
+       ],
+       [
+        1920,
+        0
+       ],
+       [
+        1920,
+        1080
+       ],
+       [
+        0,
+        1080
+       ]
+      ]
+     },
+     "masks": []
+    }
+   ],
+   "clips": [
+    {
+     "place": "storyline[0]#board.connected[0]#sour",
+     "id": "sour",
+     "kind": "rect",
+     "media": null,
+     "page": null,
+     "visible": [
+      0,
+      2
+     ],
+     "uncovered": [],
+     "held": [],
+     "sound": null,
+     "lane": 1,
+     "storyline": "storyline[0]#board",
+     "parent": "storyline[0]#board",
+     "animation": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "motion": null,
+     "mediaTime": null,
+     "frameBlend": null,
+     "box": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "quad": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        0
+       ],
+       [
+        1.5,
+        1.5
+       ],
+       [
+        0,
+        1.5
+       ]
+      ]
+     },
+     "masks": []
+    },
+    {
+     "place": "storyline[0]#board.connected[1]#total",
+     "id": "total",
+     "kind": "rect",
+     "media": null,
+     "page": null,
+     "visible": [
+      0,
+      2
+     ],
+     "uncovered": [],
+     "held": [],
+     "sound": null,
+     "lane": 1,
+     "storyline": "storyline[0]#board",
+     "parent": "storyline[0]#board",
+     "animation": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "motion": null,
+     "mediaTime": null,
+     "frameBlend": null,
+     "box": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "quad": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        0
+       ],
+       [
+        1.5,
+        1.5
+       ],
+       [
+        0,
+        1.5
+       ]
+      ]
+     },
+     "masks": []
+    },
+    {
+     "place": "storyline[0]#board.connected[2]#range",
+     "id": "range",
+     "kind": "rect",
+     "media": null,
+     "page": null,
+     "visible": [
+      0,
+      2
+     ],
+     "uncovered": [],
+     "held": [],
+     "sound": null,
+     "lane": 1,
+     "storyline": "storyline[0]#board",
+     "parent": "storyline[0]#board",
+     "animation": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "motion": null,
+     "mediaTime": null,
+     "frameBlend": null,
+     "box": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "quad": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        0
+       ],
+       [
+        1.5,
+        1.5
+       ],
+       [
+        0,
+        1.5
+       ]
+      ]
+     },
+     "masks": []
+    },
+    {
+     "place": "storyline[0]#board.connected[3]#note",
+     "id": "note",
+     "kind": "title",
+     "media": null,
+     "page": null,
+     "visible": [
+      0,
+      2
+     ],
+     "uncovered": [],
+     "held": [],
+     "sound": null,
+     "lane": 1,
+     "storyline": "storyline[0]#board",
+     "parent": "storyline[0]#board",
+     "animation": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "ownSpace": {
+      "kind": "text",
+      "clip": "storyline[0]#board.connected[3]#note"
+     },
+     "motion": null,
+     "mediaTime": null,
+     "frameBlend": null,
+     "box": {
+      "rect": [
+       0,
+       0,
+       93.36,
+       55.919678
+      ],
+      "quad": [
+       [
+        1.5,
+        -27.209839
+       ],
+       [
+        94.86,
+        -27.209839
+       ],
+       [
+        94.86,
+        28.709839
+       ],
+       [
+        1.5,
+        28.709839
+       ]
+      ]
+     },
+     "masks": []
+    }
+   ]
+  }
+ },
+ {
+  "arguments": [
+   "ocr/recognize",
+   "/media/board.png",
+   "--json"
+  ],
+  "output": {
+   "size": [
+    1280,
+    720
+   ],
+   "languages": null,
+   "frames": [
+    {
+     "time": 0,
+     "lines": [
+      {
+       "text": "Receipt",
+       "rect": [
+        83.642425,
+        86,
+        226.712601,
+        54
+       ]
+      },
+      {
+       "text": "Flat white 4.50",
+       "rect": [
+        80,
+        213,
+        212,
+        23
+       ]
+      },
+      {
+       "text": "Sourdough 6.00",
+       "rect": [
+        80,
+        302,
+        232,
+        30
+       ]
+      },
+      {
+       "text": "Total 10.50",
+       "rect": [
+        77.743072,
+        393,
+        160.513855,
+        23
+       ]
+      },
+      {
+       "text": "Total saved 1.00",
+       "rect": [
+        78,
+        483,
+        238,
+        23
+       ]
+      },
+      {
+       "text": "Thank you",
+       "rect": [
+        757.349434,
+        483,
+        153.33226,
+        29
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "arguments": [
+   "timeline",
+   "<document>",
+   "--at",
+   "2",
+   "--json"
+  ],
+  "output": {
+   "timeline": "0.1.0",
+   "duration": 4,
+   "time": 2,
+   "storyline": [
+    {
+     "place": "storyline[0]#board",
+     "id": "board",
+     "kind": "image",
+     "media": "/media/board.png",
+     "page": null,
+     "edit": [
+      0,
+      2
+     ],
+     "drawn": [
+      0,
+      2
+     ],
+     "clip": [
+      0,
+      2
+     ],
+     "sound": null,
+     "speed": 1,
+     "timeRemap": false,
+     "transition": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "output",
+      "clip": null
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "motion": null,
+     "clipTime": 2,
+     "mediaTime": 0,
+     "frameBlend": null,
+     "box": {
+      "rect": [
+       0,
+       0,
+       1280,
+       720
+      ],
+      "quad": [
+       [
+        0,
+        0
+       ],
+       [
+        1920,
+        0
+       ],
+       [
+        1920,
+        1080
+       ],
+       [
+        0,
+        1080
+       ]
+      ]
+     },
+     "masks": []
+    },
+    {
+     "place": "storyline[1]#zoom",
+     "id": "zoom",
+     "kind": "image",
+     "media": "/media/board.png",
+     "page": null,
+     "edit": [
+      2,
+      4
+     ],
+     "drawn": [
+      2,
+      4
+     ],
+     "clip": [
+      0,
+      2
+     ],
+     "sound": null,
+     "speed": 1,
+     "timeRemap": false,
+     "transition": null,
+     "fps": null,
+     "instant": 2,
+     "clock": {
+      "clip": "storyline[1]#zoom",
+      "origin": 2,
+      "speed": 1
+     },
+     "space": {
+      "kind": "output",
+      "clip": null
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[1]#zoom"
+     },
+     "motion": null,
+     "clipTime": 0,
+     "mediaTime": 0,
+     "frameBlend": null,
+     "box": {
+      "rect": [
+       -0.388889,
+       0,
+       1.777778,
+       1
+      ],
+      "quad": [
+       [
+        0,
+        0
+       ],
+       [
+        1920,
+        0
+       ],
+       [
+        1920,
+        1080
+       ],
+       [
+        0,
+        1080
+       ]
+      ]
+     },
+     "masks": []
+    }
+   ],
+   "clips": [
+    {
+     "place": "storyline[0]#board.connected[0]#sour",
+     "id": "sour",
+     "kind": "rect",
+     "media": null,
+     "page": null,
+     "visible": [
+      0,
+      2
+     ],
+     "uncovered": [],
+     "held": [],
+     "sound": null,
+     "lane": 1,
+     "storyline": "storyline[0]#board",
+     "parent": "storyline[0]#board",
+     "animation": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "motion": null,
+     "mediaTime": null,
+     "frameBlend": null,
+     "box": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "quad": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        0
+       ],
+       [
+        1.5,
+        1.5
+       ],
+       [
+        0,
+        1.5
+       ]
+      ]
+     },
+     "masks": []
+    },
+    {
+     "place": "storyline[0]#board.connected[1]#total",
+     "id": "total",
+     "kind": "rect",
+     "media": null,
+     "page": null,
+     "visible": [
+      0,
+      2
+     ],
+     "uncovered": [],
+     "held": [],
+     "sound": null,
+     "lane": 1,
+     "storyline": "storyline[0]#board",
+     "parent": "storyline[0]#board",
+     "animation": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "motion": null,
+     "mediaTime": null,
+     "frameBlend": null,
+     "box": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "quad": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        0
+       ],
+       [
+        1.5,
+        1.5
+       ],
+       [
+        0,
+        1.5
+       ]
+      ]
+     },
+     "masks": []
+    },
+    {
+     "place": "storyline[0]#board.connected[2]#range",
+     "id": "range",
+     "kind": "rect",
+     "media": null,
+     "page": null,
+     "visible": [
+      0,
+      2
+     ],
+     "uncovered": [],
+     "held": [],
+     "sound": null,
+     "lane": 1,
+     "storyline": "storyline[0]#board",
+     "parent": "storyline[0]#board",
+     "animation": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "ownSpace": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "motion": null,
+     "mediaTime": null,
+     "frameBlend": null,
+     "box": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "quad": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        0
+       ],
+       [
+        1.5,
+        1.5
+       ],
+       [
+        0,
+        1.5
+       ]
+      ]
+     },
+     "masks": []
+    },
+    {
+     "place": "storyline[0]#board.connected[3]#note",
+     "id": "note",
+     "kind": "title",
+     "media": null,
+     "page": null,
+     "visible": [
+      0,
+      2
+     ],
+     "uncovered": [],
+     "held": [],
+     "sound": null,
+     "lane": 1,
+     "storyline": "storyline[0]#board",
+     "parent": "storyline[0]#board",
+     "animation": null,
+     "fps": null,
+     "instant": 0,
+     "clock": {
+      "clip": "storyline[0]#board",
+      "origin": 0,
+      "speed": 1
+     },
+     "space": {
+      "kind": "media",
+      "clip": "storyline[0]#board"
+     },
+     "ownSpace": {
+      "kind": "text",
+      "clip": "storyline[0]#board.connected[3]#note"
+     },
+     "motion": null,
+     "mediaTime": null,
+     "frameBlend": null,
+     "box": {
+      "rect": [
+       0,
+       0,
+       93.36,
+       55.919678
+      ],
+      "quad": [
+       [
+        1.5,
+        -27.209839
+       ],
+       [
+        94.86,
+        -27.209839
+       ],
+       [
+        94.86,
+        28.709839
+       ],
+       [
+        1.5,
+        28.709839
+       ]
+      ]
+     },
+     "masks": []
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""text/counter: fills each `text/counter` request of a document with a compound clip of titles that count from one
+number to another.
+
+A request is an object with the key `tool` that stands where a value is still to be found, and the requests this tool
+fills stand where media does. Each is replaced by a sequence object: a transparent frame that lasts the count and its
+hold, with one title for each run of frames that show the same number.
+"""
+
+import decimal
+import json
+import math
+import sys
+
+TOOL = "text/counter"
+KEYS = {"tool", "from", "to", "duration", "hold", "ease", "decimals", "separator", "title", "size", "fps"}
+TITLE_KEYS_TAKEN = ("kind", "at")
+PLACEHOLDER = "{value}"
+TRANSPARENT = "#00000000"
+EASE_NAMES = ("linear", "ease-in", "ease-out", "ease-in-out", "back-out", "bounce-out", "step")
+USAGE = """frames text/counter <document.json | ->
+
+Prints the document with every request for text/counter, standing where media does, replaced by a compound clip that
+counts:
+
+  "media": {"tool": "text/counter", "to": 1234, "duration": 3,
+            "title": {"text": [{"text": "{value}"}, {"text": " users"}], "style": "title", "placement": "center"}}
+
+  to          the number the count ends on
+  from        the number it starts on. Default: 0
+  duration    the seconds the count takes, above 0
+  hold        the seconds the last number stays after the count. Default: 0
+  ease        how the number moves, an ease name or a cubic Bezier [x1, y1, x2, y2] as a keyframe takes them.
+              Default: "linear"
+  decimals    the digits written after the decimal point, a whole number from 0. Default: 0
+  separator   the string written between groups of three digits of the whole part. Default: none
+  title       a title clip without "kind" and "at". Each "{value}" in its text is the number
+  size        the compound clip's frame [width, height]. Default: the format size of the sequence the request is in
+  fps         the frames a second the number changes at. Default: the format fps of the sequence the request is in
+
+The compound clip lasts duration + hold seconds, and its frame is transparent. A request for any other tool is left
+as written.
+
+  <document.json | ->  The document, as an absolute path, or - for standard input.
+  --help               Prints this help."""
+
+
+class Stop(Exception):
+    """A reason the document cannot be written, printed as `text/counter: <reason>`."""
+
+
+# MARK: - Values
+
+def is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def quoted(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+def number(request, key, where, default=None):
+    if key not in request:
+        if default is None:
+            raise Stop(f"{where}: a request needs {quoted(key)}")
+        return default
+    if not is_number(request[key]):
+        raise Stop(f"{where}.{key}: expected a number, found {quoted(request[key])}")
+    return request[key]
+
+
+# MARK: - Ease
+
+def bezier(x1, y1, x2, y2, u):
+    """The y of the cubic Bezier from (0, 0) to (1, 1) at the point whose x is `u`, found by bisection, which ends
+    since x rises with the curve's parameter where x1 and x2 lie in [0, 1]."""
+    def at(first, second, t):
+        return 3 * (1 - t) ** 2 * t * first + 3 * (1 - t) * t ** 2 * second + t ** 3
+
+    low, high = 0.0, 1.0
+    for _ in range(60):
+        middle = (low + high) / 2
+        if at(x1, x2, middle) < u:
+            low = middle
+        else:
+            high = middle
+    return at(y1, y2, (low + high) / 2)
+
+
+def bounce_out(u):
+    n, d = 7.5625, 2.75
+    if u < 1 / d:
+        return n * u * u
+    if u < 2 / d:
+        return n * (u - 1.5 / d) ** 2 + 0.75
+    if u < 2.5 / d:
+        return n * (u - 2.25 / d) ** 2 + 0.9375
+    return n * (u - 2.625 / d) ** 2 + 0.984375
+
+
+def eased(ease, u):
+    """f(u) of an ease as a keyframe's span takes it (FRAMES-4)."""
+    if isinstance(ease, list):
+        return bezier(*ease, u)
+    if ease == "ease-in":
+        return u ** 3
+    if ease == "ease-out":
+        return 1 - (1 - u) ** 3
+    if ease == "ease-in-out":
+        return 4 * u ** 3 if u < 0.5 else 1 - (2 - 2 * u) ** 3 / 2
+    if ease == "back-out":
+        return 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2
+    if ease == "bounce-out":
+        return bounce_out(u)
+    if ease == "step":
+        return 0.0 if u < 1 else 1.0
+    return u
+
+
+def check_ease(ease, where):
+    if isinstance(ease, str) and ease in EASE_NAMES:
+        return
+    if isinstance(ease, list) and len(ease) == 4 and all(is_number(part) for part in ease):
+        if not (0 <= ease[0] <= 1 and 0 <= ease[2] <= 1):
+            raise Stop(f"{where}.ease: a cubic Bezier's x1 and x2 lie in [0, 1], found {quoted(ease)}")
+        return
+    raise Stop(
+        f"{where}.ease: expected an ease name or a cubic Bezier [x1, y1, x2, y2], found {quoted(ease)}. "
+        f"The names are {', '.join(EASE_NAMES)}"
+    )
+
+
+# MARK: - Number text
+
+def number_text(value, decimals, separator):
+    """`value` rounded half away from zero to `decimals` digits, its whole part in groups of three digits with
+    `separator` between them. A value that rounds to zero carries no sign."""
+    step = decimal.Decimal(1).scaleb(-decimals)
+    rounded = decimal.Decimal(repr(float(value))).quantize(step, rounding=decimal.ROUND_HALF_UP)
+    sign = "-" if rounded < 0 else ""
+    whole, _, fraction = f"{abs(rounded):f}".partition(".")
+    groups = []
+    while len(whole) > 3:
+        groups.insert(0, whole[-3:])
+        whole = whole[:-3]
+    groups.insert(0, whole)
+    text = separator.join(groups) if separator else "".join(groups)
+    return sign + text + ("." + fraction if fraction else "")
+
+
+def time_value(seconds):
+    """Seconds as a document writes them, to the microsecond, a whole number without its fraction."""
+    rounded = round(seconds, 6)
+    return int(rounded) if rounded == int(rounded) else rounded
+
+
+# MARK: - Title
+
+def holds_placeholder(text):
+    if isinstance(text, str):
+        return PLACEHOLDER in text
+    if isinstance(text, list):
+        return any(isinstance(run, dict) and isinstance(run.get("text"), str) and PLACEHOLDER in run["text"] for run in text)
+    return False
+
+
+def text_with(text, value):
+    if isinstance(text, str):
+        return text.replace(PLACEHOLDER, value)
+    return [
+        {**run, "text": run["text"].replace(PLACEHOLDER, value)} if isinstance(run.get("text"), str) else run
+        for run in text
+    ]
+
+
+def check_title(title, where):
+    if not isinstance(title, dict):
+        raise Stop(f"{where}.title: expected a title clip's keys in an object, found {quoted(title)}")
+    for key in TITLE_KEYS_TAKEN:
+        if key in title:
+            raise Stop(f"{where}.title.{key}: the tool writes a title's {quoted(key)}, so the request leaves it out")
+    if not holds_placeholder(title.get("text")):
+        raise Stop(f"{where}.title.text: no {PLACEHOLDER} stands in the text, so the title would not count")
+
+
+# MARK: - Counter
+
+def frame_of(request, key, sequence, where):
+    """A request's `size` or `fps`, or the format's of the sequence it stands in."""
+    value = request.get(key, (sequence.get("format") or {}).get(key) if isinstance(sequence.get("format"), dict) else None)
+    if key == "size":
+        if isinstance(value, list) and len(value) == 2 and all(is_number(side) and side > 0 for side in value):
+            return value
+        raise Stop(
+            f"{where}: the compound clip's frame is the request's \"size\" [width, height] or the format size of the "
+            f"sequence it is in, and neither is two lengths above 0"
+        )
+    if is_number(value) and value > 0:
+        return value
+    raise Stop(
+        f"{where}: the number changes at the request's \"fps\" or the format fps of the sequence it is in, and neither "
+        f"is a rate above 0"
+    )
+
+
+def counter(request, sequence, where):
+    """The compound clip a request stands for."""
+    for key in request:
+        if key not in KEYS:
+            raise Stop(f"{where}: unknown key {quoted(key)}. Allowed: {', '.join(sorted(KEYS))}")
+    start = number(request, "from", where, 0)
+    end = number(request, "to", where)
+    duration = number(request, "duration", where)
+    hold = number(request, "hold", where, 0)
+    if duration <= 0:
+        raise Stop(f"{where}.duration: a count lasts more than 0 seconds, found {quoted(duration)}")
+    if hold < 0:
+        raise Stop(f"{where}.hold: expected 0 or more seconds, found {quoted(hold)}")
+    decimals = request.get("decimals", 0)
+    if not isinstance(decimals, int) or isinstance(decimals, bool) or decimals < 0:
+        raise Stop(f"{where}.decimals: expected a whole number from 0, found {quoted(decimals)}")
+    separator = request.get("separator", "")
+    if not isinstance(separator, str):
+        raise Stop(f"{where}.separator: expected a string, found {quoted(separator)}")
+    ease = request.get("ease", "linear")
+    check_ease(ease, where)
+    if "title" not in request:
+        raise Stop(f"{where}: a request needs \"title\"")
+    title = request["title"]
+    check_title(title, where)
+    size = frame_of(request, "size", sequence, where)
+    fps = frame_of(request, "fps", sequence, where)
+
+    frames = max(1, round(duration * fps))
+    runs = []
+    for frame in range(frames):
+        progress = frame / (frames - 1) if frames > 1 else 1
+        text = number_text(start + (end - start) * eased(ease, progress), decimals, separator)
+        if not runs or runs[-1][1] != text:
+            runs.append((frame / fps, text))
+    length = duration + hold
+    clips = []
+    for index, (time, text) in enumerate(runs):
+        until = runs[index + 1][0] if index + 1 < len(runs) else length
+        clips.append({"kind": "title", "at": [time_value(time), time_value(until)], **title, "text": text_with(title["text"], text)})
+    return {
+        "kind": "sequence",
+        "format": {"size": size, "background": TRANSPARENT},
+        "storyline": [{"kind": "solid", "color": TRANSPARENT, "duration": time_value(length)}],
+        "clips": clips,
+    }
+
+
+def filled(value, sequence, where):
+    """`value` with every request for this tool in it replaced. `sequence` is the sequence object `value` stands in."""
+    if isinstance(value, dict):
+        if value.get("tool") == TOOL:
+            return counter(value, sequence, where)
+        inner = value if value.get("kind") == "sequence" else sequence
+        return {
+            key: member if key == "metadata" else filled(member, inner, f"{where}.{key}" if where else key)
+            for key, member in value.items()
+        }
+    if isinstance(value, list):
+        return [filled(member, sequence, f"{where}[{index}]") for index, member in enumerate(value)]
+    return value
+
+
+# MARK: - Run
+
+def parse(arguments):
+    document = None
+    for argument in arguments:
+        if argument in ("--help", "-h"):
+            print(USAGE)
+            sys.exit(0)
+        if argument.startswith("--"):
+            raise Stop(f"unknown option {argument}")
+        if document is not None:
+            raise Stop(f"one document is taken, and {argument} is a second")
+        document = argument
+    if document is None:
+        raise Stop("a document is needed, as an absolute path or -")
+    if document != "-" and not document.startswith("/"):
+        raise Stop(f"<document.json> {quoted(document)} is not an absolute path, and paths are absolute")
+    return document
+
+
+def load(document):
+    try:
+        if document == "-":
+            text = sys.stdin.read()
+        else:
+            with open(document, encoding="utf-8") as file:
+                text = file.read()
+    except OSError as error:
+        raise Stop(f"cannot read {document}: {error.strerror}")
+    if document == "-" and not text.strip():
+        raise Stop("standard input is empty, so there is no document to read")
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise Stop(f"{document} is not JSON: {error}")
+    if not isinstance(value, dict) or value.get("kind") != "sequence":
+        raise Stop(f"{document} is not a sequence document")
+    return value
+
+
+def run(arguments):
+    document = load(parse(arguments))
+    return filled(document, document, "")
+
+
+def main():
+    try:
+        document = run(sys.argv[1:])
+    except Stop as stop:
+        print(f"{TOOL}: {stop}", file=sys.stderr)
+        return 1
+    json.dump(document, sys.stdout, ensure_ascii=False, indent=2)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

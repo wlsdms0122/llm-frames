@@ -1,0 +1,6 @@
+{
+  "description": "Cooler light, towards blue.",
+  "ops": [
+    { "kind": "temperature", "kelvin": -1500 }
+  ]
+}

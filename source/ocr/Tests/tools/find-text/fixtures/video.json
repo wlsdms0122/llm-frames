@@ -1,0 +1,280 @@
+{
+  "kind": "sequence",
+  "format": {
+    "size": [
+      1920,
+      1080
+    ],
+    "fps": 25
+  },
+  "storyline": [
+    {
+      "id": "v",
+      "kind": "media",
+      "media": "/media/clip.mp4",
+      "in": 0,
+      "out": 4,
+      "connected": [
+        {
+          "id": "k",
+          "parent": "v",
+          "kind": "rect",
+          "stroke": {
+            "width": 6,
+            "paint": "#E0303A"
+          },
+          "keyframes": [
+            {
+              "at": 0.5,
+              "area": {
+                "tool": "ocr/find-text",
+                "text": "Price",
+                "padding": 6
+              },
+              "ease": "step"
+            },
+            {
+              "at": 3,
+              "area": {
+                "tool": "ocr/find-text",
+                "text": "Price",
+                "padding": 6
+              }
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "parent": "v",
+          "kind": "rect",
+          "fill": "#E0303A",
+          "area": {
+            "tool": "ocr/find-text",
+            "text": "Price"
+          },
+          "motion": {
+            "tool": "tracking/follow",
+            "target": "area"
+          }
+        },
+        {
+          "id": "n",
+          "parent": "v",
+          "kind": "title",
+          "text": "x",
+          "style": "title",
+          "position": [
+            10,
+            10
+          ],
+          "motion": {
+            "tool": "tracking/follow",
+            "target": [
+              80,
+              100,
+              180,
+              60
+            ]
+          },
+          "at": [
+            2.2,
+            3
+          ]
+        }
+      ],
+      "motion": {
+        "tool": "tracking/follow",
+        "target": [
+          80,
+          100,
+          180,
+          60
+        ]
+      }
+    },
+    {
+      "id": "fast",
+      "kind": "media",
+      "media": "/media/clip.mp4",
+      "in": 0.5,
+      "out": 3.9,
+      "speed": 2,
+      "keyframes": [
+        {
+          "at": 0.5,
+          "crop": {
+            "tool": "ocr/find-text",
+            "text": "Price",
+            "padding": 40
+          }
+        },
+        {
+          "at": 3.2,
+          "crop": {
+            "tool": "ocr/find-text",
+            "text": "Price",
+            "padding": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "held",
+      "kind": "media",
+      "media": "/media/clip.mp4",
+      "in": 0,
+      "out": 2,
+      "keyframes": [
+        {
+          "at": 0,
+          "timeRemap": 3
+        },
+        {
+          "at": 2,
+          "timeRemap": 3
+        }
+      ],
+      "connected": [
+        {
+          "parent": "held",
+          "kind": "rect",
+          "stroke": {
+            "width": 6,
+            "paint": "#E0303A"
+          },
+          "area": {
+            "tool": "ocr/find-text",
+            "text": "Price"
+          }
+        }
+      ]
+    },
+    {
+      "id": "seq",
+      "kind": "media",
+      "media": {
+        "kind": "imageSequence",
+        "directory": "/media/clip-frames",
+        "fps": 2
+      },
+      "in": 1,
+      "out": 4,
+      "crop": {
+        "tool": "ocr/find-text",
+        "text": "Price",
+        "padding": 10
+      },
+      "connected": [
+        {
+          "parent": "seq",
+          "kind": "rect",
+          "fill": "#E0303A",
+          "area": {
+            "tool": "ocr/find-text",
+            "text": "Price"
+          },
+          "motion": {
+            "tool": "tracking/follow",
+            "target": "area"
+          }
+        }
+      ]
+    }
+  ],
+  "clips": [
+    {
+      "id": "pip",
+      "at": [
+        6,
+        9
+      ],
+      "kind": "media",
+      "media": "/media/clip.mp4",
+      "in": 1.5,
+      "loop": true,
+      "width": 640,
+      "position": [
+        1500,
+        300
+      ]
+    },
+    {
+      "at": [
+        7,
+        9
+      ],
+      "parent": "pip",
+      "kind": "rect",
+      "stroke": {
+        "width": 6,
+        "paint": "#30A0E0"
+      },
+      "area": {
+        "tool": "ocr/find-text",
+        "text": "Price"
+      }
+    },
+    {
+      "parent": "pip",
+      "kind": "rect",
+      "fill": "#E0303A",
+      "keyframes": [
+        {
+          "at": 7,
+          "area": {
+            "tool": "ocr/find-text",
+            "text": "Price",
+            "nth": 0
+          }
+        },
+        {
+          "at": 7.5,
+          "area": {
+            "tool": "ocr/find-text",
+            "text": "Price"
+          }
+        },
+        {
+          "at": 12,
+          "area": {
+            "tool": "ocr/find-text",
+            "text": "Price"
+          }
+        }
+      ]
+    },
+    {
+      "id": "under",
+      "at": [
+        0,
+        2
+      ],
+      "kind": "media",
+      "media": "/media/clip.mp4",
+      "in": 0.5,
+      "speed": 2,
+      "opacity": 0
+    },
+    {
+      "parent": "under",
+      "kind": "rect",
+      "fill": "#E0303A",
+      "keyframes": [
+        {
+          "at": 0,
+          "area": {
+            "tool": "ocr/find-text",
+            "text": "Price"
+          }
+        },
+        {
+          "at": 1,
+          "area": {
+            "tool": "ocr/find-text",
+            "text": "Price"
+          }
+        }
+      ]
+    }
+  ]
+}
