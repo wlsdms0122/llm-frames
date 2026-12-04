@@ -1,4 +1,4 @@
-import { color as themed } from "../common/color.js";
+import { channels, color as themed } from "../common/color.js";
 import { clamp, curves } from "../common/ease.js";
 import { FONT } from "../common/text.js";
 
@@ -20,12 +20,17 @@ export const defaults = {
   radius: 14,
   pad: 80,
   max: null,
+  thickness: 0.28,
   font: FONT,
 };
 
-const TYPES = ["bar", "line"];
+const TYPES = ["bar", "line", "donut"];
 const AXIS = "#E5E8EB";
 const SVG = "http://www.w3.org/2000/svg";
+// The gap between two pieces of a donut, a share of the turn.
+const GAP = 0.012;
+// The share of the turn over which a donut's legend row fades in from its segment's start.
+const FADE = 0.04;
 
 export function fontSize(w, h) {
   return Math.max(22, Math.min(w, h) * 0.034);
@@ -59,9 +64,10 @@ function points(data) {
   return data.map((entry, index) => {
     const point = typeof entry === "number" ? { label: String(index + 1), value: entry } : entry;
     if (!point || typeof point !== "object" || typeof point.value !== "number" || !Number.isFinite(point.value)) {
-      throw new Error(`data[${index}]: expected a number or {"label", "value"} with a number value, found ${JSON.stringify(entry)}`);
+      throw new Error(`data[${index}]: expected a number or {"label", "value", "color"} with a number value, found ${JSON.stringify(entry)}`);
     }
-    return { label: String(point.label ?? index + 1), value: point.value };
+    const color = point.color === undefined ? null : themed(point.color, `data[${index}].color`);
+    return { label: String(point.label ?? index + 1), value: point.value, color };
   });
 }
 
@@ -72,20 +78,62 @@ function node(tag, attributes = {}, parent = null) {
   return element;
 }
 
-// A bar or line chart that draws itself, its value labels counting up with it.
+// Whether `value` reaches `target` within a relative 1e-9 of it, so values written to add up to a `max` reach it
+// whatever the rounding of their sum.
+export function reaches(value, target) {
+  return value >= target - 1e-9 * target;
+}
+
+// The pieces of a donut of `values` whose full turn is `turn`, each [from, to] as shares of the turn clockwise from 12
+// o'clock: the segment of each value in order, and the track, the rest of the turn, or null where the values fill it.
+export function donutPieces(values, turn) {
+  let before = 0;
+  const segments = values.map((value) => {
+    const from = before;
+    before += value;
+    return [from / turn, before / turn];
+  });
+  return { segments, track: reaches(before, turn) ? null : [before / turn, 1] };
+}
+
+// The share of the turn a piece from `from` to `to` gives up at each end, so pieces stand apart and a small one still
+// shows.
+function gapOf(from, to) {
+  return Math.min(GAP / 2, (to - from) / 4);
+}
+
+// `from` mixed toward `to` by `share`, each [red, green, blue, alpha], as a CSS colour.
+function mixed(from, to, share) {
+  const [red, green, blue, alpha] = from.map((value, index) => value + (to[index] - value) * share);
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
+
+// A bar, line or donut chart that draws itself, its values counting up with it.
 export default async function chart({ root, w, h, args, lib }) {
   const settings = { ...defaults, ...args };
   for (const key of ["color", "muted", "text"]) settings[key] = themed(settings[key], key);
-  const { type, data, at, dur, color, muted, highlight, unit, decimals, values, labels, text, radius, pad, max, font } = settings;
+  const { type, data, at, dur, color, muted, highlight, unit, decimals, values, labels, text, radius, pad, max, thickness, font } = settings;
   if (!TYPES.includes(type)) throw new Error(`type: expected one of ${TYPES.join(", ")}, found ${JSON.stringify(type)}`);
   const series = points(data);
   const count = series.length;
+  const sum = series.reduce((total, point) => total + point.value, 0);
   if (highlight !== null && !(Number.isInteger(highlight) && highlight >= 0 && highlight < count)) {
     throw new Error(`highlight: expected a whole number from 0 to ${count - 1}, found ${JSON.stringify(highlight)}`);
   }
   if (max !== null && !(typeof max === "number" && max > 0)) throw new Error(`max: expected a number above 0, found ${JSON.stringify(max)}`);
   if (!Number.isInteger(decimals) || decimals < 0) throw new Error(`decimals: expected a whole number of 0 or more, found ${JSON.stringify(decimals)}`);
   if (!(dur > 0)) throw new Error(`dur: expected a number above 0, found ${JSON.stringify(dur)}`);
+  if (typeof thickness !== "number" || !(thickness > 0 && thickness <= 1)) {
+    throw new Error(`thickness: expected a number above 0 and up to 1, found ${JSON.stringify(thickness)}`);
+  }
+  if (type === "donut") {
+    series.forEach((point, index) => {
+      if (point.value < 0) throw new Error(`data[${index}].value: expected a number of 0 or more, found ${JSON.stringify(point.value)}`);
+    });
+    if (max !== null && !reaches(max, sum)) {
+      throw new Error(`max: expected at least the sum of the values, ${+sum.toPrecision(12)}, found ${JSON.stringify(max)}`);
+    }
+  }
 
   const d3 = await lib("d3");
   const size = fontSize(w, h);
@@ -94,7 +142,7 @@ export default async function chart({ root, w, h, args, lib }) {
   const y = d3.scaleLinear().domain([0, max ?? (largest > 0 ? largest * 1.15 : 1)]).range([bottom, top]);
   const format = d3.format(`,.${decimals}f`);
   const written = (value) => format(value) + unit;
-  const tint = (index) => (highlight === null || index === highlight ? color : muted);
+  const tint = (index) => (highlight !== null && index !== highlight ? muted : (series[index].color ?? color));
   const stressed = (index) => index === highlight;
 
   const svg = node("svg", { width: w, height: h, viewBox: `0 0 ${w} ${h}` });
@@ -109,7 +157,7 @@ export default async function chart({ root, w, h, args, lib }) {
         "text-anchor": "middle",
         "font-size": stressed(index) ? 1.25 * size : size,
         "font-weight": stressed(index) ? 800 : 700,
-        fill: stressed(index) ? color : text,
+        fill: stressed(index) ? tint(index) : text,
       },
       parent,
     );
@@ -122,6 +170,8 @@ export default async function chart({ root, w, h, args, lib }) {
       label.textContent = point.label;
     });
   }
+
+  if (type === "donut") return donut();
 
   const axis = () => node("line", { x1: left, x2: right, y1: bottom, y2: bottom, stroke: AXIS, "stroke-width": 3, "stroke-linecap": "round" }, svg);
 
@@ -195,4 +245,85 @@ export default async function chart({ root, w, h, args, lib }) {
       if (label) label.setAttribute("opacity", clamp((reach - cx) / 80));
     }
   };
+
+  // The ring and its legend: the legend right of the ring in a landscape picture and under it in a portrait one, the
+  // two centred together inside the padding.
+  function donut() {
+    const turn = max ?? (sum > 0 ? sum : 1);
+    const { segments, track } = donutPieces(series.map((point) => point.value), turn);
+    const lone = count === 1;
+    const swatch = document.createElement("canvas").getContext("2d");
+    const [first, last] = [channels(swatch, color), channels(swatch, muted)];
+    const paints = series.map((point, index) => (highlight === null ? (point.color ?? mixed(first, last, index / count)) : tint(index)));
+
+    const legend = node("g", {}, svg);
+    const rows = labels
+      ? series.map((point, index) => {
+          const row = node("g", {}, legend);
+          const y = index * 1.8 * size;
+          node("circle", { cx: 0.45 * size, cy: y - 0.34 * size, r: 0.42 * size, fill: paints[index] }, row);
+          const line = node("text", { x: 1.4 * size, y, "font-size": size, fill: text }, row);
+          node("tspan", { "font-weight": 600 }, line).textContent = point.label;
+          if (values) node("tspan", { dx: 0.5 * size, "font-weight": 800 }, line).textContent = written(point.value);
+          return row;
+        })
+      : [];
+    const box = labels ? legend.getBBox() : { x: 0, y: 0, width: 0, height: 0 };
+    const space = 2 * size;
+    const [width, height] = [w - 2 * pad, h - 2 * pad];
+    let diameter;
+    let cx = w / 2;
+    let cy = h / 2;
+    if (!labels) {
+      diameter = Math.min(width, height);
+    } else if (w >= h) {
+      diameter = Math.max(1, Math.min(height, width - space - box.width));
+      const left = pad + (width - diameter - space - box.width) / 2;
+      cx = left + diameter / 2;
+      legend.setAttribute("transform", `translate(${left + diameter + space - box.x},${h / 2 - box.y - box.height / 2})`);
+    } else {
+      diameter = Math.max(1, Math.min(width, height - space - box.height));
+      const top = pad + (height - diameter - space - box.height) / 2;
+      cy = top + diameter / 2;
+      legend.setAttribute("transform", `translate(${w / 2 - box.x - box.width / 2},${top + diameter + space - box.y})`);
+    }
+    const outer = diameter / 2;
+    const ring = { cx, cy, r: outer * (1 - thickness / 2), fill: "none", "stroke-width": outer * thickness, pathLength: 1, transform: `rotate(-90 ${cx} ${cy})` };
+    // An arc from `from` to `to`, shares of the turn, or nothing where it is not longer than 0.
+    const arc = (element, from, to) => {
+      const length = to - from;
+      element.setAttribute("visibility", length > 0 ? "visible" : "hidden");
+      element.setAttribute("stroke-dasharray", `${Math.max(0, length)} 2`);
+      element.setAttribute("stroke-dashoffset", -from);
+    };
+    // A lone segment and the track meet with no gap.
+    const gapFor = lone ? () => 0 : gapOf;
+    if (track) arc(node("circle", { ...ring, stroke: AXIS }, svg), track[0] + gapFor(...track), track[1] - gapFor(...track));
+    const arcs = segments.map((_, index) => node("circle", { ...ring, stroke: paints[index], "stroke-linecap": lone ? "round" : "butt" }, svg));
+    const centre = values
+      ? node("text", {
+          x: cx,
+          y: cy,
+          "text-anchor": "middle",
+          "dominant-baseline": "central",
+          "font-size": Math.max(size, 0.42 * outer * (1 - thickness)),
+          "font-weight": 800,
+          fill: highlight === null ? text : paints[highlight],
+        }, svg)
+      : null;
+    const drawnOf = (index, drawn) => clamp(drawn - segments[index][0] * turn, 0, series[index].value);
+
+    return (time) => {
+      const k = lineProgress(time, at, dur);
+      const reach = sum / turn;
+      const head = k * reach;
+      segments.forEach(([from, to], index) => {
+        const gap = gapFor(from, to);
+        arc(arcs[index], from + gap, Math.min(to - gap, head));
+        const whole = Math.min(from + FADE, reach);
+        if (rows[index]) rows[index].setAttribute("opacity", k === 0 ? 0 : head >= whole ? 1 : clamp((head - from) / (whole - from)));
+      });
+      if (centre) centre.textContent = written(highlight === null ? k * sum : drawnOf(highlight, k * sum));
+    };
+  }
 }

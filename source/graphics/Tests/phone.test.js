@@ -1,54 +1,13 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { crc32, deflateSync } from "node:zlib";
-import { documentOf, draw, png, pixel, remove, run, temporary } from "./support.js";
+import { documentOf, draw, png, pixel, remove, run, temporary, writePicture, writeVideo } from "./support.js";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
 const RED = [230, 40, 40];
 const GREEN = [40, 200, 60];
 const BLUE = [40, 60, 230];
-
-function hex(colour) {
-  return colour.map((value) => value.toString(16).padStart(2, "0")).join("");
-}
-
-// Writes an RGB PNG of `width` by `height` whose pixel at x, y is `colourAt(x, y)`.
-async function writePicture(file, width, height, colourAt) {
-  const rows = Buffer.alloc(height * (width * 3 + 1));
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) rows.set(colourAt(x, y), y * (width * 3 + 1) + 1 + x * 3);
-  }
-  const chunk = (type, body) => {
-    const head = Buffer.alloc(8);
-    head.writeUInt32BE(body.length);
-    head.write(type, 4, "latin1");
-    const tail = Buffer.alloc(4);
-    tail.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), body])));
-    return Buffer.concat([head, body, tail]);
-  };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 2, 0, 0, 0], 8);
-  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  await writeFile(file, Buffer.concat([signature, chunk("IHDR", header), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]));
-}
-
-// Writes an H.264 mp4 at `fps` whose frames are solid `colours`, each held for one second.
-function writeVideo(file, fps, colours) {
-  return new Promise((resolve, reject) => {
-    const script = join(HERE, "colours.swift");
-    execFile("swift", ["-suppress-warnings", script, file, "120", "260", String(fps), ...colours.map(hex)], (error, _, stderr) => {
-      if (error) reject(new Error(`cannot write the test video: ${stderr}`));
-      else resolve();
-    });
-  });
-}
 
 function near(actual, expected, tolerance, label) {
   const distance = Math.max(...expected.map((value, index) => Math.abs(actual[index] - value)));
@@ -75,7 +34,7 @@ describe("phone", () => {
   before(async () => {
     cache = await temporary();
     video = join(cache, "colours.mp4");
-    await writeVideo(video, 10, [RED, GREEN, BLUE]);
+    await writeVideo(video, 120, 260, 10, [RED, GREEN, BLUE]);
   });
   after(async () => {
     await remove(cache);
