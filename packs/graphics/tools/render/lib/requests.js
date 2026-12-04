@@ -8,8 +8,6 @@ import { Stop, quoted } from "./stop.js";
 export const TOOL = "graphics/render";
 const KEYS = ["tool", "scene", "duration", "size", "fps", "args", "quality"];
 const QUALITY_KEYS = ["supersample", "blur", "shutter", "draft"];
-// A glTF or Lottie file names files beside it, which change its picture as much as it does.
-const FOLDER_FILES = [".gltf", ".json"];
 const FOLDER_DEPTH = 4;
 const FOLDER_LIMIT = 4000;
 
@@ -47,24 +45,35 @@ function wholeNumber(value, low, high) {
   return Number.isInteger(value) && value >= low && value <= high;
 }
 
+export async function sceneNames(scenes) {
+  return (await readdir(scenes)).filter((file) => file.endsWith(".js")).map((file) => file.slice(0, -3)).sort();
+}
+
 async function scene(name, scenes, where) {
-  const names = (await readdir(scenes)).filter((file) => file.endsWith(".js")).map((file) => file.slice(0, -3)).sort();
+  const names = await sceneNames(scenes);
   if (typeof name !== "string" || !names.includes(name)) {
     throw new Stop(`${where}.scene: unknown scene ${quoted(name)}. The scenes are ${names.join(", ")}`);
   }
   return import(pathToFileURL(join(scenes, `${name}.js`)).href);
 }
 
-function frame(request, key, sequence, where) {
+// The request's value of `key`, or the sequence's format value where the request has none.
+function formatValue(request, sequence, key) {
   const format = sequence.format && typeof sequence.format === "object" ? sequence.format : {};
-  const value = key in request ? request[key] : format[key];
-  if (key === "size") {
-    if (Array.isArray(value) && value.length === 2 && value.every((side) => wholeNumber(side, 1, 16384))) return value;
-    throw new Stop(
-      `${where}: the picture's size is the request's "size" [width, height] or the format size of the sequence it is ` +
-        `in, and neither is two whole numbers of pixels above 0`,
-    );
-  }
+  return key in request ? request[key] : format[key];
+}
+
+function size(request, sequence, where) {
+  const value = formatValue(request, sequence, "size");
+  if (Array.isArray(value) && value.length === 2 && value.every((side) => wholeNumber(side, 1, 16384))) return value;
+  throw new Stop(
+    `${where}: the picture's size is the request's "size" [width, height] or the format size of the sequence it is ` +
+      `in, and neither is two whole numbers of pixels above 0`,
+  );
+}
+
+function fps(request, sequence, where) {
+  const value = formatValue(request, sequence, "fps");
   if (isNumber(value) && value > 0) return value;
   throw new Stop(`${where}: the frame rate is the request's "fps" or the format fps of the sequence it is in, and neither is a rate above 0`);
 }
@@ -120,24 +129,23 @@ async function folderStamps(directory, depth, stamps) {
   }
 }
 
-// `value` with each absolute path of an existing file replaced by the URL the page reads it at, the directory it is
-// in served whole so the files it names beside it are found. Each file's stamp goes into `stamps`.
-async function located(value, mounts, stamps) {
-  if (typeof value === "string" && value.startsWith("/")) {
-    const info = await stat(value).catch(() => null);
-    if (!info?.isFile()) return value;
-    const directory = dirname(value);
+// `args` with each file the scene takes (`files`), given as an absolute path, replaced by the URL the page reads it at.
+// The directory the file is in is served whole, so the files it names beside it are found. Each file's stamp goes into
+// `stamps`, and for a file that reads the files beside it, their stamps too.
+async function located(args, files, mounts, stamps, where) {
+  const served = { ...args };
+  for (const [key, readsBeside] of Object.entries(files)) {
+    const path = args[key];
+    if (typeof path !== "string" || !path.startsWith("/")) continue;
+    const info = await stat(path).catch(() => null);
+    if (!info?.isFile()) throw new Stop(`${where}.args.${key}: no file is at ${path}`);
+    const directory = dirname(path);
     if (!mounts.includes(directory)) mounts.push(directory);
-    stamps.push(await fileStamp(value));
-    if (FOLDER_FILES.includes(extname(value).toLowerCase())) await folderStamps(directory, 1, stamps);
-    return `/a/${mounts.indexOf(directory)}/${encodeURIComponent(basename(value))}`;
+    stamps.push(await fileStamp(path));
+    if (readsBeside.includes(extname(path).toLowerCase())) await folderStamps(directory, 1, stamps);
+    served[key] = `/a/${mounts.indexOf(directory)}/${encodeURIComponent(basename(path))}`;
   }
-  if (Array.isArray(value)) return Promise.all(value.map((member) => located(member, mounts, stamps)));
-  if (value && typeof value === "object") {
-    const entries = await Promise.all(Object.entries(value).map(async ([key, member]) => [key, await located(member, mounts, stamps)]));
-    return Object.fromEntries(entries);
-  }
-  return value;
+  return served;
 }
 
 // What one request draws: its scene, picture, frames, quality and arguments, the directories its files are served
@@ -151,15 +159,15 @@ export async function plan({ request, sequence, where }, { scenes, code, mounts 
   if (!isNumber(request.duration) || request.duration <= 0) {
     throw new Stop(`${where}.duration: expected seconds above 0, found ${quoted(request.duration)}`);
   }
-  const [width, height] = frame(request, "size", sequence, where);
-  const fps = frame(request, "fps", sequence, where);
+  const [width, height] = size(request, sequence, where);
+  const rate = fps(request, sequence, where);
   const args = checkedArguments(request.args, module.defaults, where);
   const settings = quality(request, module.quality, where);
   const stamps = [];
-  const pageArgs = await located(args, mounts, stamps);
-  const frames = frameCount(request.duration, fps);
+  const pageArgs = await located(args, module.files ?? {}, mounts, stamps, where);
+  const frames = frameCount(request.duration, rate);
   const key = createHash("sha256")
-    .update(JSON.stringify({ code, scene: request.scene, size: [width, height], fps, frames, args, quality: settings, stamps }))
+    .update(JSON.stringify({ code, scene: request.scene, size: [width, height], fps: rate, frames, args, quality: settings, stamps }))
     .digest("hex")
     .slice(0, 16);
   return {
@@ -169,9 +177,9 @@ export async function plan({ request, sequence, where }, { scenes, code, mounts 
     encoding: module.opaque ? "jpeg" : "png",
     width,
     height,
-    fps,
+    fps: rate,
     frames,
-    duration: request.duration,
+    duration: frames / rate,
     args: pageArgs,
     ...settings,
     key,

@@ -55,18 +55,24 @@ async function video(url) {
   return element;
 }
 
-// Moves `element` to `time` seconds, held 1 ms before its end, and waits until the frame there is shown.
+// Moves `element` to `time` seconds, held 1 ms before its end, and waits until the frame there is shown. A seek that
+// fails or is not done in 10 s stops the frame rather than draw the frame shown before it.
 async function seek(element, time) {
   const target = Math.max(0, Math.min(time, element.duration - 0.001));
   if (element.currentTime === target && element.readyState >= 2) return;
-  await new Promise((resolve) => {
-    const done = () => {
+  await new Promise((resolve, reject) => {
+    const finish = (error) => {
       clearTimeout(timer);
-      element.removeEventListener("seeked", done);
-      resolve();
+      element.removeEventListener("seeked", seeked);
+      element.removeEventListener("error", failed);
+      if (error) reject(error);
+      else resolve();
     };
-    const timer = setTimeout(done, 3000);
-    element.addEventListener("seeked", done);
+    const seeked = () => finish();
+    const failed = () => finish(new Error(`cannot seek the video ${element.src} to ${target} s`));
+    const timer = setTimeout(failed, 10000);
+    element.addEventListener("seeked", seeked);
+    element.addEventListener("error", failed);
     element.currentTime = target;
   });
 }

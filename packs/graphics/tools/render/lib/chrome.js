@@ -54,8 +54,29 @@ class Browser {
     this.profile = profile;
     this.next = 1;
     this.pending = new Map();
-    this.listeners = new Map();
+    this.pages = new Map();
+    this.exited =
+      child.exitCode !== null || child.signalCode !== null ? Promise.resolve() : new Promise((resolve) => child.once("exit", resolve));
     socket.onmessage = (event) => this.receive(JSON.parse(event.data));
+    socket.onclose = () => this.lost();
+    this.exited.then(() => this.lost());
+  }
+
+  // Every call still waiting stops, as no answer comes once Chrome or its connection is gone.
+  lost() {
+    this.gone = true;
+    for (const call of this.pending.values()) call.reject(new Stop(`Chrome closed while it was asked ${call.method}`));
+    this.pending.clear();
+    for (const page of this.pages.values()) page.loading?.reject(new Stop("Chrome closed while a page was loading"));
+  }
+
+  // The calls still waiting on the page of `sessionId` stop with `error`, as its renderer will not answer them.
+  crashed(sessionId, error) {
+    for (const [id, call] of this.pending) {
+      if (call.sessionId !== sessionId) continue;
+      this.pending.delete(id);
+      call.reject(error);
+    }
   }
 
   receive(message) {
@@ -66,13 +87,14 @@ class Browser {
       else call.resolve(message.result);
       return;
     }
-    this.listeners.get(message.sessionId)?.(message.method, message.params);
+    this.pages.get(message.sessionId)?.event(message.method, message.params);
   }
 
   send(method, params = {}, sessionId = undefined) {
+    if (this.gone) return Promise.reject(new Stop(`Chrome closed before it was asked ${method}`));
     const id = this.next++;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject, method });
+      this.pending.set(id, { resolve, reject, method, sessionId });
       this.socket.send(JSON.stringify({ id, method, params, sessionId }));
     });
   }
@@ -83,9 +105,10 @@ class Browser {
     const { targetId } = await this.send("Target.createTarget", { url: "about:blank", newWindow: true });
     const { sessionId } = await this.send("Target.attachToTarget", { targetId, flatten: true });
     const page = new Page(this, targetId, sessionId);
-    this.listeners.set(sessionId, (method, params) => page.event(method, params));
+    this.pages.set(sessionId, page);
     await page.send("Page.enable");
     await page.send("Runtime.enable");
+    await page.send("Inspector.enable");
     await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
     await page.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
     return page;
@@ -93,12 +116,11 @@ class Browser {
 
   // Chrome writes its profile until it exits, so the profile is removed after that.
   async close() {
-    const exited = new Promise((resolve) => this.child.once("exit", resolve));
     const later = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
     this.send("Browser.close").catch(() => {});
-    if ((await Promise.race([exited.then(() => true), later(3000)])) !== true) {
+    if ((await Promise.race([this.exited.then(() => true), later(3000)])) !== true) {
       this.child.kill("SIGKILL");
-      await exited;
+      await this.exited;
     }
     this.socket.close();
     await rm(this.profile, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
@@ -111,7 +133,7 @@ class Page {
     this.targetId = targetId;
     this.sessionId = sessionId;
     this.errors = [];
-    this.loaded = null;
+    this.loading = null;
   }
 
   send(method, params) {
@@ -119,7 +141,12 @@ class Page {
   }
 
   event(method, params) {
-    if (method === "Page.loadEventFired") this.loaded?.();
+    if (method === "Page.loadEventFired") this.loading?.resolve();
+    if (method === "Inspector.targetCrashed") {
+      const error = new Error("the page's renderer crashed");
+      this.loading?.reject(error);
+      this.browser.crashed(this.sessionId, error);
+    }
     if (method === "Runtime.exceptionThrown") {
       this.errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
     }
@@ -129,11 +156,10 @@ class Page {
   }
 
   async open(url) {
-    const loaded = new Promise((resolve) => {
-      this.loaded = resolve;
+    const loaded = new Promise((resolve, reject) => {
+      this.loading = { resolve, reject };
     });
-    await this.send("Page.navigate", { url });
-    await loaded;
+    await Promise.all([this.send("Page.navigate", { url }), loaded]);
   }
 
   async evaluate(expression) {
@@ -155,6 +181,7 @@ class Page {
   }
 
   async close() {
+    this.browser.pages.delete(this.sessionId);
     await this.browser.send("Target.closeTarget", { targetId: this.targetId });
   }
 }

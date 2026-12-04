@@ -3,6 +3,8 @@ import { keyed } from "../common/keys.js";
 
 export const kind = "canvas";
 export const quality = { supersample: 2, blur: 5 };
+// The arguments that take a file, each with the extensions of a file that reads the files beside it.
+export const files = { file: [".gltf"], studio: [] };
 export const defaults = {
   file: null,
   move: "turntable",
@@ -104,7 +106,7 @@ export default async function model({ canvas, w, h, duration, args }) {
   if (typeof file !== "string" || !/\.(glb|gltf)$/i.test(file)) {
     throw new Error(`file: expected the absolute path of a .glb or .gltf file, found ${JSON.stringify(file)}`);
   }
-  if (!/^\/a\/\d+\//.test(file)) throw new Error(`file: no file is at ${file}`);
+  if (!/^\/a\/\d+\//.test(file)) throw new Error(`file: expected an absolute path, found ${JSON.stringify(file)}`);
   if (!MOVES.includes(move)) throw new Error(`move: expected one of ${MOVES.join(", ")}, found ${JSON.stringify(move)}`);
   if (!(fit > 0)) throw new Error(`fit: expected a share of the frame above 0, found ${fit}`);
   if (!(Math.abs(tilt) < 90)) throw new Error(`tilt: expected degrees between -90 and 90, found ${tilt}`);

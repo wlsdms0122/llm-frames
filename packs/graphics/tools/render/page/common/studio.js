@@ -59,7 +59,7 @@ export async function environment(renderer, studio) {
       dispose(scene);
       return texture;
     }
-    if (typeof studio === "string" && /\.hdr$/i.test(studio)) {
+    if (typeof studio === "string" && /^\/a\/\d+\/.*\.hdr$/i.test(studio)) {
       const image = await new HDRLoader().loadAsync(studio).catch(() => {
         throw new Error(`studio: cannot read the HDR image ${studio}`);
       });

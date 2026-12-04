@@ -191,16 +191,25 @@ describe("phone", () => {
     }
   });
 
+  test("stops on a screenshot it cannot decode", async () => {
+    const screenshot = join(cache, "broken.png");
+    await writeFile(screenshot, "not a picture");
+    const result = await run(documentOf({ scene: "phone", duration: 0.1, args: { media: screenshot }, quality: draft }, format), ["--cache", cache]);
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /the scene "phone" failed: media: cannot decode the image \/a\/\d+\/broken\.png/);
+  });
+
   for (const [args, message] of [
     [{ move: "spin" }, /move: expected one of hero, turn, orbit, float, tilt, still, found "spin"/],
     [{ finish: "chrome" }, /finish: expected natural, black, white, desert, blue or a CSS colour, found "chrome"/],
     [{ keys: [{ at: 0, spin: 3 }] }, /keys\[0\]: unknown key "spin"/],
     [{ keys: [{ at: 0, ry: 3, ease: "wobble" }] }, /keys\[0\]\.ease: no curve is named "wobble"/],
-    [{ media: "/no/such/screen.gif" }, /media: expected a \.png, \.jpg, \.mp4, \.mov or \.webm file, found "\/no\/such\/screen\.gif"/],
-    [{ media: "/no/such/screen.png" }, /media: cannot decode the image \/no\/such\/screen\.png/],
+    [{ media: "screen.gif" }, /media: expected a \.png, \.jpg, \.mp4, \.mov or \.webm file, found "screen\.gif"/],
     [{ crop: [0, 0, 0, 10] }, /crop: expected \[x, y, width, height\]/],
     [{ island: "yes" }, /island: expected true or false, found "yes"/],
     [{ studio: "dim" }, /studio: expected dark, bright or the absolute path of an \.hdr file, found "dim"/],
+    [{ studio: "room.hdr" }, /studio: expected dark, bright or the absolute path of an \.hdr file, found "room\.hdr"/],
+    [{ media: "screen.png" }, /media: expected an absolute path, found "screen\.png"/],
     [{ fit: 0 }, /fit: expected a number above 0, found 0/],
   ]) {
     test(`stops on ${JSON.stringify(args)}`, async () => {

@@ -5,6 +5,8 @@ import { FONT } from "../common/text.js";
 
 export const kind = "canvas";
 export const quality = { supersample: 2, blur: 5 };
+// The arguments that take a file, each with the extensions of a file that reads the files beside it.
+export const files = { media: [], studio: [] };
 export const defaults = {
   media: null,
   in: 0,
@@ -103,9 +105,11 @@ function checkedCrop(crop) {
 function mediaKind(media) {
   if (typeof media !== "string") throw new Error(`media: expected the absolute path of an image or a video, found ${JSON.stringify(media)}`);
   const extension = decodeURIComponent(media).split(".").pop().toLowerCase();
-  if (IMAGES.includes(extension)) return "image";
-  if (VIDEOS.includes(extension)) return "video";
-  throw new Error(`media: expected a .png, .jpg, .mp4, .mov or .webm file, found ${JSON.stringify(media)}`);
+  if (!IMAGES.includes(extension) && !VIDEOS.includes(extension)) {
+    throw new Error(`media: expected a .png, .jpg, .mp4, .mov or .webm file, found ${JSON.stringify(media)}`);
+  }
+  if (!/^\/a\/\d+\//.test(media)) throw new Error(`media: expected an absolute path, found ${JSON.stringify(media)}`);
+  return IMAGES.includes(extension) ? "image" : "video";
 }
 
 // A rounded rectangle centred on the origin.

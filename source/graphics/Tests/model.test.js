@@ -274,7 +274,7 @@ describe("model", () => {
   test("stops on a file that is not there", async () => {
     const result = await run(documentOf({ scene: "model", duration: 1, args: { file: "/nowhere/model.glb" } }), ["--cache", cache]);
     assert.equal(result.code, 1);
-    assert.match(result.stderr, /the scene "model" failed: file: no file is at \/nowhere\/model\.glb/);
+    assert.match(result.stderr, /args\.file: no file is at \/nowhere\/model\.glb/);
   });
 
   test("stops on an animation the file does not have, naming those it has", async () => {

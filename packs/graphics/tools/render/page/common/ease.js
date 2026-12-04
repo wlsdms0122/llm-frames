@@ -19,19 +19,20 @@ export function bounceOut(k) {
   return n * (k - 2.625 / d) ** 2 + 0.984375;
 }
 
+// 2^(10k − 10) moved and scaled to run from 0 at 0 to 1 at 1, so a curve made of it starts and ends without a jump.
+function expoIn(k) {
+  return (2 ** (10 * k - 10) - 2 ** -10) / (1 - 2 ** -10);
+}
+
 // The curves an `ease` argument and a key's `ease` name.
 export const curves = {
   linear: (k) => k,
   in: (k) => k ** 3,
   out: (k) => 1 - (1 - k) ** 3,
   inOut: (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2),
-  expoOut: (k) => (k >= 1 ? 1 : 1 - 2 ** (-10 * k)),
-  expoIn: (k) => (k <= 0 ? 0 : 2 ** (10 * k - 10)),
-  expoInOut: (k) => {
-    if (k <= 0) return 0;
-    if (k >= 1) return 1;
-    return k < 0.5 ? 2 ** (20 * k - 10) / 2 : (2 - 2 ** (-20 * k + 10)) / 2;
-  },
+  expoOut: (k) => 1 - expoIn(1 - k),
+  expoIn,
+  expoInOut: (k) => (k < 0.5 ? expoIn(2 * k) / 2 : 1 - expoIn(2 - 2 * k) / 2),
   quintOut: (k) => 1 - (1 - k) ** 5,
   sineInOut: (k) => -(Math.cos(Math.PI * k) - 1) / 2,
   backOut: backOutWith(1.70158),

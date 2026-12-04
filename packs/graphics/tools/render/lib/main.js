@@ -5,12 +5,13 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sampleTimes } from "../page/common/sampling.js";
 import { launch } from "./chrome.js";
-import { TOOL, collect, plan } from "./requests.js";
+import { TOOL, collect, plan, sceneNames } from "./requests.js";
 import { serve } from "./server.js";
 import { Stop, quoted } from "./stop.js";
 
 const HERE = dirname(dirname(fileURLToPath(import.meta.url)));
 const PAGE = join(HERE, "page");
+const SCENES = join(PAGE, "scenes");
 const VENDOR = join(HERE, "vendor");
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const CACHE = join(homedir(), "Library", "Caches", "frames-graphics");
@@ -19,14 +20,14 @@ const FRAMES_PER_PAGE = 20;
 // The options of frames written before a tool's name, which frames passes on to it.
 const GLOBAL_OPTIONS = ["--theme", "--decoder", "--renderer", "--mixer", "--encoder", "--shaper", "--memory"];
 
-const USAGE = `frames ${TOOL} [--cache <dir>] [--chrome <path>] [--pages <n>] <document.json | ->
+const usage = (scenes) => `frames ${TOOL} [--cache <dir>] [--chrome <path>] [--pages <n>] <document.json | ->
 
 Prints the document with every request for ${TOOL}, standing where media does, replaced by the image sequence
 it draws:
 
   "media": {"tool": "${TOOL}", "scene": "counter", "duration": 3, "args": {"to": 12840}}
 
-  scene       the scene to draw: backdrop, chart, confetti, counter, drop, kinetic, morph, sweep
+  scene       the scene to draw: ${scenes.join(", ")}
   duration    the seconds the scene lasts, above 0
   size        the picture's [width, height] in pixels. Default: the format size of the sequence the request is in
   fps         the frames a second it is drawn at. Default: the format fps of the sequence the request is in
@@ -155,11 +156,18 @@ function failure(plan, page, server, error) {
   return new Stop(`${plan.where}: the scene ${quoted(plan.scene)} failed: ${error.message}${notes.length ? ` (${notes.join("; ")})` : ""}`);
 }
 
+// `promise`, a page expression, failing with the reason alone rather than the stack it was thrown with.
+function reason(promise) {
+  return `${promise}.catch((error) => { throw error?.message ?? String(error); })`;
+}
+
 async function drawRange(plan, [first, end], context, url, directory) {
   const page = await context.browser.page(plan.width, plan.height, plan.kind === "dom" ? plan.supersample : 1);
   try {
-    await page.open(url);
-    await page.evaluate("window.__ready.catch((error) => { throw error?.message ?? String(error); })").catch((error) => {
+    await page.open(url).catch((error) => {
+      throw failure(plan, page, context.server, error);
+    });
+    await page.evaluate(reason("window.__ready")).catch((error) => {
       throw failure(plan, page, context.server, error);
     });
     for (let frame = first; frame < end; frame++) {
@@ -167,14 +175,14 @@ async function drawRange(plan, [first, end], context, url, directory) {
       let data;
       try {
         if (plan.kind === "canvas") {
-          data = await page.evaluate(`window.__frame(${frame}, ${JSON.stringify(times)})`);
+          data = await page.evaluate(reason(`window.__frame(${frame}, ${JSON.stringify(times)})`));
         } else {
           const shots = [];
           for (const time of times) {
-            await page.evaluate(`window.__seek(${time}, ${frame})`);
+            await page.evaluate(reason(`window.__seek(${time}, ${frame})`));
             shots.push(await page.screenshot());
           }
-          data = shots.length === 1 && plan.supersample === 1 ? shots[0] : await page.evaluate(`window.__average(${JSON.stringify(shots)})`);
+          data = shots.length === 1 && plan.supersample === 1 ? shots[0] : await page.evaluate(reason(`window.__average(${JSON.stringify(shots)})`));
         }
       } catch (error) {
         throw error instanceof Stop ? error : failure(plan, page, context.server, new Error(`at frame ${frame}: ${error.message}`));
@@ -199,6 +207,7 @@ async function draw(plan, context, options) {
     return directory;
   }
   const started = performance.now();
+  context.server.missing.clear();
   context.browser ??= await launch(options.chrome);
   const partial = `${directory}.partial-${process.pid}`;
   await rm(partial, { recursive: true, force: true });
@@ -222,7 +231,7 @@ export async function main(argv) {
   try {
     const options = parse(argv);
     if (options === null) {
-      process.stdout.write(`${USAGE}\n`);
+      process.stdout.write(`${usage(await sceneNames(SCENES))}\n`);
       return 0;
     }
     const document = await load(options.document);
@@ -231,7 +240,7 @@ export async function main(argv) {
       const code = await codeHash();
       const mounts = [];
       const plans = [];
-      for (const request of found) plans.push(await plan(request, { scenes: join(PAGE, "scenes"), code, mounts }));
+      for (const request of found) plans.push(await plan(request, { scenes: SCENES, code, mounts }));
       context = { browser: null, server: await serve({ page: PAGE, vendor: VENDOR, mounts }) };
       for (const [index, each] of plans.entries()) {
         const directory = await draw(each, context, options);
