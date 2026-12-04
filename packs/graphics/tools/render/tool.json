@@ -1,0 +1,4 @@
+{
+  "description": "Fills each graphics/render request, standing where media does, with the image sequence its scene draws: kinetic text, counters, charts, icon morphs, confetti, falling chips, transition wipes, a moving backdrop, a 3D phone, a glTF model or a Lottie animation",
+  "run": "render"
+}

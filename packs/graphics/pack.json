@@ -1,0 +1,6 @@
+{
+  "engine": "^0.1",
+  "name": "Graphics",
+  "version": "0.1.0",
+  "description": "Motion graphics drawn in headless Chrome: render fills requests for a scene with the image sequence it draws"
+}
