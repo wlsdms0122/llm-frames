@@ -1,3 +1,4 @@
+import { channels } from "../common/color.js";
 import { clamp } from "../common/ease.js";
 import { between, seeded } from "../common/random.js";
 
@@ -24,15 +25,6 @@ const FADE_IN = 0.08;
 const RIBBON_SEGMENTS = 10;
 
 const radians = (degrees) => (degrees * Math.PI) / 180;
-
-// `color` as [red, green, blue, alpha], read back from a 2D context, which writes an opaque colour as #rrggbb and
-// any other as rgba(...).
-function channels(context, color) {
-  context.fillStyle = color;
-  const written = context.fillStyle;
-  if (written.startsWith("#")) return [1, 3, 5].map((at) => parseInt(written.slice(at, at + 2), 16)).concat(1);
-  return written.slice(written.indexOf("(") + 1, -1).split(",").map(Number);
-}
 
 // Paper confetti thrown from a point, from the two bottom corners or from above, each piece on the closed-form
 // path of a body under gravity and air drag, so any time is drawn directly.
@@ -123,7 +115,7 @@ export default async function confetti({ canvas, w, h, ss, duration, args }) {
     const top = piece.y + ((piece.vy - g / piece.drag) * decay) / piece.drag + (g * elapsed) / piece.drag;
     if (top > h + 3 * piece.size || left < -0.2 * w || left > 1.2 * w) return;
     let squash = Math.cos(piece.flip * elapsed + piece.phase);
-    if (Math.abs(squash) < 0.08) squash = 0.08;
+    if (Math.abs(squash) < 0.08) squash = squash < 0 ? -0.08 : 0.08;
     const color = squash < 0 ? backs[piece.color] : colors[piece.color];
     context.save();
     context.globalAlpha = clamp(elapsed / FADE_IN) * ending;

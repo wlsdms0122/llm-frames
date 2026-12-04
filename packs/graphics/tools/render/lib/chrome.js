@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { Stop } from "./stop.js";
 
 // sRGB keeps colours the same on every display, and the throttling flags keep a page that is never shown at full
-// speed.
+// speed. Raster on the CPU, done whole, draws a page's text and edges the same whatever it drew before; WebGL stays on
+// the GPU.
 const FLAGS = [
   "--headless=new",
   "--remote-debugging-port=0",
@@ -17,6 +18,8 @@ const FLAGS = [
   "--disable-renderer-backgrounding",
   "--disable-backgrounding-occluded-windows",
   "--ignore-gpu-blocklist",
+  "--disable-gpu-rasterization",
+  "--disable-partial-raster",
   "--no-first-run",
   "--no-default-browser-check",
 ];
@@ -74,9 +77,10 @@ class Browser {
     });
   }
 
-  // A tab of `width` x `height` CSS pixels drawn at `scale` device pixels each, with a transparent background.
+  // A window of `width` x `height` CSS pixels drawn at `scale` device pixels each, with a transparent background.
+  // Each page has a window of its own, since a tab behind another is not always drawn when it is captured.
   async page(width, height, scale) {
-    const { targetId } = await this.send("Target.createTarget", { url: "about:blank" });
+    const { targetId } = await this.send("Target.createTarget", { url: "about:blank", newWindow: true });
     const { sessionId } = await this.send("Target.attachToTarget", { targetId, flatten: true });
     const page = new Page(this, targetId, sessionId);
     this.listeners.set(sessionId, (method, params) => page.event(method, params));
