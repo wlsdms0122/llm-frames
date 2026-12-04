@@ -93,6 +93,31 @@ struct FontFinderTests {
             """#)
     }
 
+    @Test("the pack faces of a list are every face of each family the pack carries, in the list's order, once each, and by name")
+    func listsPackFaces() throws {
+        // Given
+        let shaper = ShaperTable(
+            installed: ["Inter", "Apple SD Gothic Neo"],
+            styles: ["Inter": [(.regular, .upright, 5), (.bold, .italic, 5)]]
+        )
+        let sut = FontFinder(shaper: shaper, library: directory.library())
+        let pretendard = URL(fileURLWithPath: fontFile).deletingLastPathComponent().appendingPathComponent("Pretendard-Bold.otf").path
+
+        // When
+        let faces = try sut.packFaces(of: ["Pretendard", "Apple SD Gothic Neo", "Inter", "Pretendard"], inPack: "house")
+        let withoutPack = try sut.packFaces(of: ["Inter"], inPack: nil)
+
+        // Then
+        #expect(faces.map(\.family) == ["Pretendard", "Pretendard", "Inter", "Inter"])
+        #expect(faces.map(\.face) == [
+            ShaperTable.face("Pretendard", .bold, file: pretendard),
+            ShaperTable.face("Pretendard", .regular, file: pretendard),
+            ShaperTable.face("Inter", .bold, style: .italic, file: fontFile),
+            ShaperTable.face("Inter", .regular, file: fontFile)
+        ])
+        #expect(withoutPack.isEmpty)
+    }
+
     // MARK: - Private
     private func origin(
         _ pack: String?,

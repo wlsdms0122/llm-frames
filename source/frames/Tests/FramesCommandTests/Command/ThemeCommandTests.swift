@@ -129,5 +129,128 @@ struct ThemeCommandTests {
         #expect(sut.standardOutput.isEmpty)
     }
 
+    @Test("theme --faces prints the faces of the pack fonts a pack theme's font list is set in, and of a pack template's own")
+    func printsPackFaces() throws {
+        // Given
+        let font = try addCourier(to: try sut.addPack("house"))
+        try sut.write(##"{ "font": ["Courier", "Helvetica"] }"##, to: sut.installed.appendingPathComponent("house/themes/house.json"))
+        try sut.write(
+            #"""
+            { "kind": "sequence", "format": { "size": [160, 90] }, "theme": { "font": ["Courier"] },
+              "params": { "accent": { "type": "color", "default": "#F2B705", "description": "the accent" } },
+              "storyline": [ { "kind": "solid", "color": { "param": "accent" }, "duration": 1 } ] }
+            """#,
+            to: sut.installed.appendingPathComponent("house/templates/card.json")
+        )
+        let document = try sut.write(
+            ##"{ "kind": "sequence", "format": { "size": [160, 90] }, "storyline": [ { "kind": "solid", "color": "#000000", "duration": 1 } ] }"##,
+            named: "doc.json"
+        )
+
+        // When
+        let code = sut.run(["--theme", "house/house", "theme", document, "--faces"])
+        let printed = try JSONReader().read(Data(sut.standardOutput.utf8))
+        let templateCode = sut.run(["theme", "house/card", "--faces"])
+
+        // Then
+        let template = try JSONReader().read(Data(sut.standardOutput.utf8))
+        #expect(code == 0)
+        #expect(templateCode == 0)
+        #expect(sut.standardError.isEmpty)
+        #expect(printed == .object(JSONObject(members: [JSONMember(key: "faces", value: .array(courierFaces(in: font)))])))
+        #expect(template == printed)
+    }
+
+    @Test("theme --faces prints no faces for the base theme, a theme outside a pack and a document's own font list")
+    func printsNoFaces() throws {
+        // Given
+        try addCourier(to: try sut.addPack("house"))
+        try sut.write(##"{ "font": ["Courier"] }"##, to: sut.installed.appendingPathComponent("house/themes/house.json"))
+        let theme = try sut.write(##"{ "font": ["Courier"] }"##, named: "house.json")
+        let document = try sut.write(
+            #"""
+            { "kind": "sequence", "format": { "size": [160, 90] }, "theme": { "font": ["Courier"] },
+              "storyline": [ { "kind": "solid", "color": "#000000", "duration": 1 } ] }
+            """#,
+            named: "doc.json"
+        )
+
+        // When
+        let baseCode = sut.run(["theme", "--faces"])
+        let base = sut.standardOutput
+        let fileCode = sut.run(["--theme", theme, "theme", document, "--faces"])
+        let file = sut.standardOutput
+        let code = sut.run(["--theme", "house/house", "theme", document, "--faces"])
+
+        // Then
+        #expect([baseCode, fileCode, code] == [0, 0, 0])
+        #expect([base, file, sut.standardOutput].map { try? JSONReader().read(Data($0.utf8)) } == Array(
+            repeating: .object(JSONObject(members: [JSONMember(key: "faces", value: .array([]))])),
+            count: 3
+        ))
+    }
+
+    @Test("theme --faces --nested prints the faces of the theme of the sequence nested at a place")
+    func printsNestedFaces() throws {
+        // Given
+        let font = try addCourier(to: try sut.addPack("house"))
+        try sut.write(##"{ "font": ["Courier"] }"##, to: sut.installed.appendingPathComponent("house/themes/house.json"))
+        let document = try sut.write(
+            #"""
+            { "kind": "sequence", "format": { "size": [160, 90] }, "theme": "house/house",
+              "storyline": [ { "kind": "solid", "color": "#000000", "duration": 1 } ],
+              "clips": [
+                { "id": "inner", "at": [0, 1], "kind": "media",
+                  "media": { "kind": "sequence", "format": { "size": [160, 90] }, "theme": { "colors": { "ink": "#222222" } },
+                    "storyline": [ { "kind": "solid", "color": "ink", "duration": 1 } ] } },
+                { "id": "own", "at": [0, 1], "kind": "media",
+                  "media": { "kind": "sequence", "format": { "size": [160, 90] }, "theme": { "font": ["Courier"] },
+                    "storyline": [ { "kind": "solid", "color": "#000000", "duration": 1 } ] } } ] }
+            """#,
+            named: "doc.json"
+        )
+
+        // When
+        let code = sut.run(["theme", document, "--nested", "clips[0]#inner", "--faces"])
+        let inner = try JSONReader().read(Data(sut.standardOutput.utf8))
+        let ownCode = sut.run(["theme", document, "--nested", "clips[1]#own", "--faces"])
+
+        // Then
+        let own = try JSONReader().read(Data(sut.standardOutput.utf8))
+        #expect(code == 0)
+        #expect(ownCode == 0)
+        #expect(inner == .object(JSONObject(members: [JSONMember(key: "faces", value: .array(courierFaces(in: font)))])))
+        #expect(own == .object(JSONObject(members: [JSONMember(key: "faces", value: .array([]))])))
+    }
+
     // MARK: - Private
+    // Copies the machine's Courier into the pack's `fonts/`.
+    @discardableResult
+    private func addCourier(to pack: URL) throws -> URL {
+        let font = pack.appendingPathComponent("fonts/Courier.ttc")
+        try FileManager.default.createDirectory(at: font.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/System/Library/Fonts/Courier.ttc"), to: font)
+
+        return font
+    }
+
+    // The faces of Courier in `font`, by PostScript name, as their OS/2 tables declare them: every face weight 400 and
+    // width 5, and the two oblique faces italic.
+    private func courierFaces(in font: URL) -> [JSONValue] {
+        [
+            ("Courier", 400, "normal"),
+            ("Courier-Bold", 400, "normal"),
+            ("Courier-BoldOblique", 400, "italic"),
+            ("Courier-Oblique", 400, "italic")
+        ].map { name, weight, style in
+            .object(JSONObject(members: [
+                JSONMember(key: "family", value: .string("Courier")),
+                JSONMember(key: "name", value: .string(name)),
+                JSONMember(key: "file", value: .string(font.path)),
+                JSONMember(key: "weight", value: .number(Double(weight))),
+                JSONMember(key: "width", value: .number(5)),
+                JSONMember(key: "style", value: .string(style))
+            ]))
+        }
+    }
 }

@@ -191,7 +191,7 @@ frames locate /path/to/edit.json --at 1 --point 1760,120
 | `presets [<kind>] [<name>]` | the presets of every pack by kind (`transition`, `animation`, `filter`), each with the name a document gives it and how it looks, or one preset's JSON with its parameters |
 | `packs [<pack>]` | the packs, the one that ships with frames and the installed ones, or what one pack holds, with the packs it requires, the parameters each preset and template publishes and the tools it holds |
 | `install <directory>` | installs the pack a directory holds, in the place of an installed pack of its name, and prints where it is installed |
-| `theme [<document>] [--nested <place>] [--args <args.json>]` | the theme in effect: the base theme, which is also the list of every group a theme holds, or the theme a document's sequence resolves with, or with `--nested` the theme of the sequence nested at a place |
+| `theme [<document>] [--nested <place>] [--args <args.json>] [--faces]` | the theme in effect: the base theme, which is also the list of every group a theme holds, or the theme a document's sequence resolves with, or with `--nested` the theme of the sequence nested at a place, or with `--faces` the faces of the pack fonts that theme's `font` list is set in, as JSON: each face's family, PostScript name, file, weight, width and style |
 | `--version` | the version of frames and the commit it was built from, as `0.1.0 (59a66d60)` |
 | `--help`, `<command> --help` | the usage and the global options, or one command's help |
 
@@ -757,7 +757,7 @@ The crop keeps the menu's items without its heading, 1600 by 660 pixels, the log
 
 ### Theme
 
-A theme holds a look: sizes, colours, text styles, shape styles and default presets. `frames theme` prints the base theme, which is also the list of every group, and `frames theme <document>` the theme the document resolves with. A theme file or a document `theme` holds only the keys it changes, and an unknown key stops.
+A theme holds a look: sizes, colours, text styles, shape styles and default presets. `frames theme` prints the base theme, which is also the list of every group, and `frames theme <document>` the theme the document resolves with. `frames theme <document> --faces` prints the faces of the theme's `font` families that the pack the list is written in carries in its `fonts/`. A theme file or a document `theme` holds only the keys it changes, and an unknown key stops.
 
 | Group | Holds |
 | --- | --- |
