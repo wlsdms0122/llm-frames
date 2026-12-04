@@ -1,4 +1,4 @@
-// A reason the document cannot be filled, printed as `graphics/render: <reason>`.
+// A reason a tool of this pack stops, printed as `<tool>: <reason>` with exit code 1.
 export class Stop extends Error {}
 
 export function quoted(value) {

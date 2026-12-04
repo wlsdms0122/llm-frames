@@ -42,7 +42,7 @@ export function plotArea({ w, h, pad, values, labels }) {
   return { top: pad + (values ? 1.6 * size : 0), bottom: h - pad - (labels ? 1.9 * size : 0), left: pad, right: w - pad };
 }
 
-// The growth of bar `index` of `count` from 0 to 1: each bar starts when the one before it is about half grown.
+// The growth of bar `index` of `count` from 0 to 1: each bar starts when the one before it is about four fifths grown.
 export function barProgress(time, index, count, at, dur) {
   const share = dur / count;
   return curves.expoOut(clamp((time - at - index * share * 0.55) / (share * 2.2)));
