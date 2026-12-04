@@ -26,7 +26,7 @@ it draws:
 
   "media": {"tool": "${TOOL}", "scene": "counter", "duration": 3, "args": {"to": 12840}}
 
-  scene       the scene to draw: backdrop, chart, confetti, counter, drop, kinetic, sweep
+  scene       the scene to draw: backdrop, chart, confetti, counter, drop, kinetic, morph, sweep
   duration    the seconds the scene lasts, above 0
   size        the picture's [width, height] in pixels. Default: the format size of the sequence the request is in
   fps         the frames a second it is drawn at. Default: the format fps of the sequence the request is in
@@ -159,7 +159,7 @@ async function drawRange(plan, [first, end], context, url, directory) {
   const page = await context.browser.page(plan.width, plan.height, plan.kind === "dom" ? plan.supersample : 1);
   try {
     await page.open(url);
-    await page.evaluate("window.__ready").catch((error) => {
+    await page.evaluate("window.__ready.catch((error) => { throw error?.message ?? String(error); })").catch((error) => {
       throw failure(plan, page, context.server, error);
     });
     for (let frame = first; frame < end; frame++) {

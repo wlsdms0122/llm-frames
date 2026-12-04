@@ -1,6 +1,6 @@
 # graphics/render
 
-Fills each `graphics/render` request of a document with an image sequence it draws: kinetic text, a rolling counter, a chart that draws itself, confetti, falling chips, a transition wipe, a drifting backdrop.
+Fills each `graphics/render` request of a document with an image sequence it draws: kinetic text, a rolling counter, a chart that draws itself, line icons that change into one another, confetti, falling chips, a transition wipe, a drifting backdrop.
 
 A request stands where media does and names a scene, its duration and its arguments. The tool draws the scene in headless Chrome, frame by frame, into a directory of PNG or JPEG files, and replaces the request with `{"kind": "imageSequence", "directory": <dir>, "fps": <fps>}`. The clip that carries it is one clip, with its own `position`, `scale`, `opacity`, animation and `parent`.
 
@@ -40,7 +40,7 @@ The options frames writes before a tool's name (`--theme`, `--renderer` and the 
 | Key | Meaning |
 | --- | --- |
 | `tool` | `"graphics/render"`. Required |
-| `scene` | `sweep`, `confetti`, `backdrop`, `counter`, `chart`, `kinetic` or `drop`. Required |
+| `scene` | `sweep`, `confetti`, `backdrop`, `counter`, `chart`, `kinetic`, `morph` or `drop`. Required |
 | `duration` | the seconds the scene lasts, above 0. Required |
 | `size` | the picture's `[width, height]` in pixels, whole numbers from 1 to 16384. Default: the `format.size` of the sequence the request is in |
 | `fps` | the frames a second it is drawn at, above 0. Default: the `format.fps` of the sequence the request is in |
@@ -57,7 +57,7 @@ The options frames writes before a tool's name (`--theme`, `--renderer` and the 
 | Scene | `supersample` | `blur` |
 | --- | --- | --- |
 | `sweep`, `confetti`, `drop` | 2 | 5 |
-| `kinetic` | 1 | 3 |
+| `kinetic`, `morph` | 1 | 3 |
 | `counter`, `chart`, `backdrop` | 1 | 1 |
 
 - **A frame is a function of its time and the arguments.** The page runs on a virtual clock that the tool sets, not on real time. Sample i of `blur` N for frame time t is drawn at max(0, t + (`shutter` / `fps`) × ((i + 0.5) / N − 0.5)), so the samples spread over the open shutter centred on the frame. The samples are summed as premultiplied colour in half floats with equal weights and reduced by the supersample scale. So the same request draws the same bytes for any split of its frames into pages.
@@ -67,7 +67,7 @@ The options frames writes before a tool's name (`--theme`, `--renderer` and the 
 
 - **Ease.** An `ease` argument is one of `linear`, `in`, `out`, `inOut`, `expoOut`, `expoIn`, `expoInOut`, `quintOut`, `sineInOut`, `backOut`, `spring`. Each takes progress clamped to 0 to 1. `in`, `out` and `inOut` are cubic. `backOut` and `spring` overshoot once and settle.
 - **Colours** are CSS colour strings, such as `"#3182F6"` or `"rgba(0, 0, 0, 0.5)"`.
-- **Font.** `counter`, `chart`, `kinetic` and `drop` take `font`, a CSS font-family list of fonts installed on the system. Default `Pretendard, "Apple SD Gothic Neo", "Helvetica Neue", sans-serif`.
+- **Font.** `counter`, `chart`, `kinetic`, `morph` and `drop` take `font`, a CSS font-family list of fonts installed on the system. Default `Pretendard, "Apple SD Gothic Neo", "Helvetica Neue", sans-serif`.
 - **Emphasis.** In `kinetic` lines, `**words**` are drawn in `accent` and `==words==` get a marker bar behind them. The marks themselves are not drawn.
 - **Files.** A string in `args` that is the absolute path of an existing file is served to the page with the directory it is in, and its size and modification time go into the cache key. For a `.gltf` or `.json` file, the files beside it (4 levels deep, 4000 files at most) go into the key too. The scenes of this version take no file.
 
@@ -194,6 +194,29 @@ Lines of text split into characters or words that come in one after another, wit
 - `blur`: characters come into focus from the middle of each line outwards, while the line's tracking closes from 0.18 em.
 - `cascade`: each word drops into its line from above with a bounce, the line clipping it.
 
+### morph
+
+Lucide line icons (24 by 24, ISC licence) that change one into the next. Each is a stroke over a round badge, with a caption under it, and each change turns the strokes of one icon into those of the next.
+
+| Key | Meaning |
+| --- | --- |
+| `icons` | the icons in order, each a Lucide icon name or `{"icon", "label", "color"}`: its name, its caption, and its stroke colour in place of `color`. Default `["bell", "check", "heart"]` |
+| `at` | the second the first icon shows. Default 0.1 |
+| `hold` | the seconds each icon stays between changes. Default 0.7 |
+| `morph` | the seconds a change takes, above 0. Default 0.55 |
+| `size` | the icon's size, as a share of the picture's shorter side. Default 0.5 |
+| `color` | the stroke colour. Default `"#3182F6"` |
+| `stroke` | the stroke width, in the icon's 24 units. Default 2 |
+| `badge` | the colour of the circle behind the icon, 1.5 times its size, or `false` for none. Default `"#E8F3FF"` |
+| `label` | the caption colour. Default `"#191F28"` |
+| `font` | the font list. Default the shared font |
+| `draw` | the first icon's stroke is drawn along its length as it shows. Default `true` |
+
+- **Layout.** The badge, or the icon where there is no badge, is centred with the caption under it when any icon has one: a gap of 0.14 times the icon's size, then a line of bold type 0.2 times its size. The group is centred in the picture.
+- **Times.** From `at` the icon and badge grow from 0.9 to 1 over 0.4 s. With `draw`, each subpath of the first icon is stroked from its start to its end over 0.6 s (`inOut`) while the badge grows with `backOut` over 0.5 s. Change i starts at `at` + 0.6 (with `draw`) + `hold` + (i − 1) × (`morph` + `hold`) and runs `morph` seconds with `expoInOut`, the stroke colour going to the next icon's. The badge swells by up to 12% over 1.2 × `morph` at each change.
+- **A change.** Each icon is one outline: its shapes as paths in absolute commands, each subpath sampled into points with every corner among them. The subpaths of two icons are paired nearest first by centre and size, and a subpath left over shrinks into, or grows out of, the nearest subpath of the other icon. Each pair is read in the way that moves its points least, and its points turn about the moving centre of the pair by a rotation the pair shares, their distance from the centre going from one icon's to the other's. So a stroke turns as it changes and does not shrink to a point. At rest the icon is its own path.
+- **Caption.** The caption is the label of the icon shown, which passes to the next one halfway through a change. It fades in over 0.25 s and rises 20 pixels over 0.4 s (`expoOut`).
+
 ### drop
 
 Text chips and emoji that fall one by one from above the picture, bounce, roll and pile up on the floor as rigid bodies, stepped from 0 in steps of 1/240 second.
@@ -217,7 +240,7 @@ Text chips and emoji that fall one by one from above the picture, bounce, roll a
 
 ## What it does not cover
 
-- The scenes `morph`, `phone`, `model` and `lottie`: they are not in this version.
+- The scenes `phone`, `model` and `lottie`: they are not in this version.
 - A scene's own code from the user: the scenes are the seven above.
 
 ## Check
