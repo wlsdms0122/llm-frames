@@ -2,7 +2,7 @@
 
 frames draws titles, shapes and their keyframes and animations. A graphic beyond them (an animated logo, a chart that draws itself, a lower third laid out with CSS) is made somewhere else and brought in as media ([FRAMES-25](../../spec/FRAMES-25/SPEC.md)). A web page is a convenient place to make one: write it in HTML and CSS, render it frame by frame to PNG files with a transparent background in a headless browser, and bring the folder in as `{"kind": "imageSequence", "directory": ...}` media ([FRAMES-3](../../spec/FRAMES-3/SPEC.md)).
 
-The pack `graphics` does this for a set of scenes (a wipe, confetti, a backdrop, a rolling number, a chart, kinetic type, falling chips): a media written as `{"tool": "graphics/render", "scene": "chart", "duration": 4, "args": {...}}` is filled by `graphics/render` with the image sequence it draws, with supersampling and motion blur ([graphics/render](../../packs/graphics/tools/render/README.md)). Use it when one of its scenes fits, and the steps below for a graphic of your own.
+The pack `graphics` does this for a set of scenes (a wipe, confetti, a backdrop, a rolling number, a chart, icons that change into one another, kinetic type, falling chips): a media written as `{"tool": "graphics/render", "scene": "chart", "duration": 4, "args": {...}}` is filled by `graphics/render` with the image sequence it draws, with supersampling and motion blur ([graphics/render](../../packs/graphics/tools/render/README.md)). Use it when one of its scenes fits, and the steps below for a graphic of your own.
 
 ## What frames expects
 
