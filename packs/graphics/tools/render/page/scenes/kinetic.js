@@ -5,7 +5,7 @@ import { FONT, emphasis } from "../common/text.js";
 export const kind = "dom";
 export const quality = { supersample: 1, blur: 3 };
 export const defaults = {
-  lines: ["**anim** 팩", "움직이는 글자"],
+  lines: ["**Motion** graphics", "drawn frame by frame"],
   preset: "rise",
   start: 0.15,
   gap: 0.18,

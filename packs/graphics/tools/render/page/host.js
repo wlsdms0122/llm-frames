@@ -130,7 +130,7 @@ window.__average = async (shots) => {
 };
 
 try {
-  const scene = await import(`./scenes/${config.scene}.js`);
+  const scene = await import(config.sceneUrl);
   root.style.width = `${config.width}px`;
   root.style.height = `${config.height}px`;
   if (scene.kind === "canvas") {

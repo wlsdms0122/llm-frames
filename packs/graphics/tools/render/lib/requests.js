@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdir, stat } from "node:fs/promises";
+import { readdir, realpath, stat } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { frameCount } from "../page/common/sampling.js";
@@ -8,7 +8,6 @@ import { Stop, quoted } from "./stop.js";
 export const TOOL = "graphics/render";
 const KEYS = ["tool", "scene", "duration", "size", "fps", "args", "quality"];
 const QUALITY_KEYS = ["supersample", "blur", "shutter", "draft"];
-const FOLDER_DEPTH = 4;
 const FOLDER_LIMIT = 4000;
 
 // Every request for this tool in `value`, each with the object that holds it, its key there, the sequence object it
@@ -49,12 +48,51 @@ export async function sceneNames(scenes) {
   return (await readdir(scenes)).filter((file) => file.endsWith(".js")).map((file) => file.slice(0, -3)).sort();
 }
 
-async function scene(name, scenes, where) {
+// The scene `name` names, a scene of the tool or the absolute path of a scene module: its module, checked, and the URL
+// the page imports it from. A module's directory is served, and the stamps of the module and the files beside it go
+// into `stamps`.
+async function scene(name, { scenes, mounts, stamps }, where) {
+  if (typeof name === "string" && name.startsWith("/")) {
+    const info = await stat(name).catch(() => null);
+    if (!info?.isFile()) throw new Stop(`${where}.scene: no file is at ${name}`);
+    if (extname(name) !== ".js") throw new Stop(`${where}.scene: ${name} is not a scene module, a .js file`);
+    let module;
+    try {
+      module = await import(pathToFileURL(name).href);
+    } catch (error) {
+      throw new Stop(`${where}.scene: ${name}: ${error.message}`);
+    }
+    checkedScene(module, `${where}.scene: ${name}`);
+    const directory = dirname(name);
+    if (!mounts.includes(directory)) mounts.push(directory);
+    await folderStamps(directory, `${where}.scene`, stamps);
+    return { module, url: `/a/${mounts.indexOf(directory)}/${encodeURIComponent(basename(name))}` };
+  }
   const names = await sceneNames(scenes);
   if (typeof name !== "string" || !names.includes(name)) {
-    throw new Stop(`${where}.scene: unknown scene ${quoted(name)}. The scenes are ${names.join(", ")}`);
+    throw new Stop(`${where}.scene: unknown scene ${quoted(name)}. The scenes are ${names.join(", ")}, or the absolute path of a scene module`);
   }
-  return import(pathToFileURL(join(scenes, `${name}.js`)).href);
+  const module = await import(pathToFileURL(join(scenes, `${name}.js`)).href);
+  return { module, url: `/p/scenes/${name}.js` };
+}
+
+// Stops unless the scene module `module` exports what a scene does: `kind`, `quality`, `defaults`, the optional
+// `files` and `opaque`, and a default function.
+function checkedScene(module, place) {
+  const { kind, quality, defaults, files, opaque } = module;
+  if (kind !== "canvas" && kind !== "dom") throw new Stop(`${place}: kind: expected "canvas" or "dom", found ${quoted(kind)}`);
+  if (!quality || typeof quality !== "object" || !wholeNumber(quality.supersample, 1, 4) || !wholeNumber(quality.blur, 1, 32)) {
+    throw new Stop(`${place}: quality: expected {supersample, blur}, whole numbers from 1 to 4 and from 1 to 32, found ${quoted(quality)}`);
+  }
+  if (!defaults || typeof defaults !== "object" || Array.isArray(defaults)) {
+    throw new Stop(`${place}: defaults: expected an object, found ${quoted(defaults)}`);
+  }
+  const extensions = (value) => Array.isArray(value) && value.every((extension) => typeof extension === "string");
+  if (files !== undefined && (!files || typeof files !== "object" || !Object.values(files).every(extensions))) {
+    throw new Stop(`${place}: files: expected an object of argument names to lists of extensions, found ${quoted(files)}`);
+  }
+  if (opaque !== undefined && typeof opaque !== "boolean") throw new Stop(`${place}: opaque: expected true or false, found ${quoted(opaque)}`);
+  if (typeof module.default !== "function") throw new Stop(`${place}: the default export: expected a function, found ${typeof module.default}`);
 }
 
 // The request's value of `key`, or the sequence's format value where the request has none.
@@ -118,15 +156,26 @@ async function fileStamp(file) {
   return { file, size: info.size, modified: info.mtimeMs };
 }
 
-async function folderStamps(directory, depth, stamps) {
-  if (depth > FOLDER_DEPTH || stamps.length >= FOLDER_LIMIT) return;
-  const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
-  for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
-    if (stamps.length >= FOLDER_LIMIT) return;
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) await folderStamps(path, depth + 1, stamps);
-    else if (entry.isFile()) stamps.push(await fileStamp(path));
-  }
+// Pushes the stamp of every file under `directory`, at any depth and through symbolic links, as the server serves them
+// all. A directory of more than FOLDER_LIMIT files stops at `place`.
+async function folderStamps(directory, place, stamps) {
+  const files = [];
+  const walked = new Set();
+  const walk = async (folder) => {
+    const real = await realpath(folder);
+    if (walked.has(real)) return;
+    walked.add(real);
+    for (const name of await readdir(folder).catch(() => [])) {
+      const path = join(folder, name);
+      const info = await stat(path).catch(() => null);
+      if (info?.isDirectory()) await walk(path);
+      else if (info?.isFile() && files.push(path) > FOLDER_LIMIT) {
+        throw new Stop(`${place}: the folder ${directory} holds more than ${FOLDER_LIMIT} files, which the cache key reads. Keep it in a folder of its own`);
+      }
+    }
+  };
+  await walk(directory);
+  for (const file of files.sort()) stamps.push(await fileStamp(file));
 }
 
 // `args` with each file the scene takes (`files`), given as an absolute path, replaced by the URL the page reads it at.
@@ -142,20 +191,21 @@ async function located(args, files, mounts, stamps, where) {
     const directory = dirname(path);
     if (!mounts.includes(directory)) mounts.push(directory);
     stamps.push(await fileStamp(path));
-    if (readsBeside.includes(extname(path).toLowerCase())) await folderStamps(directory, 1, stamps);
+    if (readsBeside.includes(extname(path).toLowerCase())) await folderStamps(directory, `${where}.args.${key}`, stamps);
     served[key] = `/a/${mounts.indexOf(directory)}/${encodeURIComponent(basename(path))}`;
   }
   return served;
 }
 
-// What one request draws: its scene, picture, frames, quality and arguments, the directories its files are served
-// from, and the cache key all of them and `code` make.
+// What one request draws: its scene and the URL the page imports it from, picture, frames, quality and arguments, the
+// directories its scene module and files are served from, and the cache key all of them and `code` make.
 export async function plan({ request, sequence, where }, { scenes, code, mounts }) {
   for (const key of Object.keys(request)) {
     if (!KEYS.includes(key)) throw new Stop(`${where}: unknown key ${quoted(key)}. Allowed: ${KEYS.join(", ")}`);
   }
   if (!("scene" in request)) throw new Stop(`${where}: a request needs "scene"`);
-  const module = await scene(request.scene, scenes, where);
+  const stamps = [];
+  const { module, url } = await scene(request.scene, { scenes, mounts, stamps }, where);
   if (!isNumber(request.duration) || request.duration <= 0) {
     throw new Stop(`${where}.duration: expected seconds above 0, found ${quoted(request.duration)}`);
   }
@@ -163,7 +213,6 @@ export async function plan({ request, sequence, where }, { scenes, code, mounts 
   const rate = fps(request, sequence, where);
   const args = checkedArguments(request.args, module.defaults, where);
   const settings = quality(request, module.quality, where);
-  const stamps = [];
   const pageArgs = await located(args, module.files ?? {}, mounts, stamps, where);
   const frames = frameCount(request.duration, rate);
   const key = createHash("sha256")
@@ -173,6 +222,7 @@ export async function plan({ request, sequence, where }, { scenes, code, mounts 
   return {
     where,
     scene: request.scene,
+    sceneUrl: url,
     kind: module.kind,
     encoding: module.opaque ? "jpeg" : "png",
     width,
