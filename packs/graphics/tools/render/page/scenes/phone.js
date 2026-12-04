@@ -101,10 +101,10 @@ function checkedCrop(crop) {
   return crop;
 }
 
-// The kind of file `media` is by its extension: "image" or "video".
+// The kind of file `media` is by its extension, "image" or "video". It must be a file the tool serves.
 function mediaKind(media) {
   if (typeof media !== "string") throw new Error(`media: expected the absolute path of an image or a video, found ${JSON.stringify(media)}`);
-  const extension = decodeURIComponent(media).split(".").pop().toLowerCase();
+  const extension = media.split(".").pop().toLowerCase();
   if (!IMAGES.includes(extension) && !VIDEOS.includes(extension)) {
     throw new Error(`media: expected a .png, .jpg, .mp4, .mov or .webm file, found ${JSON.stringify(media)}`);
   }
@@ -194,7 +194,7 @@ function cover(crop, width, height) {
 export default async function phone({ canvas, w, h, fps, duration, args, image, video, seek }) {
   const { media, in: start, speed, crop, move, keys, finish, fit, light, studio } = { ...defaults, ...args };
   const { THREE, renderer: makeRenderer, environment, pose, checkedKeys } = await import("../common/studio.js");
-  if (media !== null) mediaKind(media);
+  const mediaType = media === null ? null : mediaKind(media);
   number("in", start);
   number("speed", speed);
   number("fit", fit, 0);
@@ -214,7 +214,7 @@ export default async function phone({ canvas, w, h, fps, duration, args, image, 
   }
   const route = keys === null ? path(move, duration) : checkedKeys(keys, POSE_NAMES, curves);
 
-  const source = media === null ? null : await (mediaKind(media) === "image" ? image : video)(media).catch((error) => {
+  const source = media === null ? null : await (mediaType === "image" ? image : video)(media).catch((error) => {
     throw new Error(`media: ${error.message}`);
   });
   const color = (css) => {

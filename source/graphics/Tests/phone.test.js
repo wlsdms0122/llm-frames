@@ -210,6 +210,7 @@ describe("phone", () => {
     [{ studio: "dim" }, /studio: expected dark, bright or the absolute path of an \.hdr file, found "dim"/],
     [{ studio: "room.hdr" }, /studio: expected dark, bright or the absolute path of an \.hdr file, found "room\.hdr"/],
     [{ media: "screen.png" }, /media: expected an absolute path, found "screen\.png"/],
+    [{ media: "shots/50%.png" }, /media: expected an absolute path, found "shots\/50%\.png"/],
     [{ fit: 0 }, /fit: expected a number above 0, found 0/],
   ]) {
     test(`stops on ${JSON.stringify(args)}`, async () => {
