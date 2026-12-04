@@ -28,7 +28,8 @@ const TYPES = {
 
 // Serves a render's pages on 127.0.0.1: the tool's page code under /p/, its libraries under /v/, the directory of
 // each file the arguments name under /a/<index>/, and the page of each scene under /page/<id>. Video is served with
-// byte ranges, which seeking it needs.
+// byte ranges, which seeking it needs. A request addressed to any other host than its own is refused, so a site whose
+// name is made to point at 127.0.0.1 reads nothing.
 export async function serve({ page, vendor, mounts }) {
   const documents = new Map();
   const missing = new Set();
@@ -44,8 +45,13 @@ export async function serve({ page, vendor, mounts }) {
   }
 
   const server = createServer(async (request, response) => {
+    const headers = { "Cache-Control": "no-store", "Accept-Ranges": "bytes" };
+    if (request.headers.host !== host) {
+      response.writeHead(403, headers);
+      response.end();
+      return;
+    }
     const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-    const headers = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Accept-Ranges": "bytes" };
     if (path.startsWith("/page/") && documents.has(path.slice(6))) {
       response.writeHead(200, { ...headers, "Content-Type": TYPES[".html"] });
       response.end(documents.get(path.slice(6)));
@@ -82,7 +88,8 @@ export async function serve({ page, vendor, mounts }) {
     createReadStream(file).pipe(response);
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
-  const origin = `http://127.0.0.1:${server.address().port}`;
+  const host = `127.0.0.1:${server.address().port}`;
+  const origin = `http://${host}`;
   return {
     origin,
     missing,

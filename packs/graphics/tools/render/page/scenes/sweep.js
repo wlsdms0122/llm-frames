@@ -17,7 +17,7 @@ const KINDS = ["bars", "circle", "stripes", "split"];
 
 // A wipe that covers the whole picture at the middle of its duration: each colour is a layer that comes in, the back
 // one first, and goes out the other side, the back one last.
-export default async function sweep({ canvas, w, h, ss, duration, args }) {
+export default async function sweep({ canvas, w, h, ss, fps, frames, duration, args }) {
   const { kind: shape, colors, dir, angle, x, y, ease: curve } = { ...defaults, ...args };
   if (!KINDS.includes(shape)) throw new Error(`kind: expected one of ${KINDS.join(", ")}, found ${JSON.stringify(shape)}`);
   if (!(curve in curves)) throw new Error(`ease: no curve is named ${JSON.stringify(curve)}`);
@@ -26,16 +26,22 @@ export default async function sweep({ canvas, w, h, ss, duration, args }) {
   const count = args.count ?? (shape === "stripes" ? 9 : 5);
   const direction = dir === "right" ? 1 : -1;
   const layers = colors.length;
-  const lag = 0.06 * duration;
-  const maxDelay = { bars: 0.12, stripes: 0.14 }[shape] * duration || 0;
-  const span = Math.max(0.01, duration / 2 - (layers - 1) * lag - maxDelay);
   const middle = duration / 2;
+  // The cover holds over the shutter of the frames nearest the middle: the frame there, or the two either side of it.
+  const hold = (0.5 + Math.abs(middle * fps - Math.round(middle * fps))) / fps;
+  const maxDelay = { bars: 0.12, stripes: 0.14 }[shape] * duration || 0;
+  // The time a layer has to come in, after the pieces that wait longest.
+  const room = middle - hold - maxDelay;
+  if (!(room > 0)) throw new Error(`duration: the layers cannot come in and cover the middle within its frames (${frames})`);
+  // Layers follow each other closer the more there are, so a layer comes in over half that time at least.
+  const lag = layers > 1 ? Math.min(0.06 * duration, room / 2 / (layers - 1)) : 0;
+  const span = room - (layers - 1) * lag;
   const context = canvas.getContext("2d");
 
   // The layer's progress: 0 before it comes in, 1 when it covers, 2 when it has gone.
   function progress(time, layer, delay) {
     if (time <= middle) return ease(curve, (time - layer * lag - delay) / span);
-    return 1 + ease(curve, (time - middle - (layers - 1 - layer) * lag - delay) / span);
+    return 1 + ease(curve, (time - middle - hold - (layers - 1 - layer) * lag - delay) / span);
   }
 
   const travel = (p, distance) => (p - 1) * distance * direction;

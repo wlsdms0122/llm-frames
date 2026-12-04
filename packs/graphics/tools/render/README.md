@@ -27,7 +27,7 @@ frames graphics/render /path/to/edit.json | frames render - -o /path/to/out/edit
 The options frames writes before a tool's name (`--theme`, `--renderer` and the rest) are passed on and skipped. What the tool cannot fill stops with `graphics/render: <place>: <reason>` on standard error and exit code 1, and nothing is printed. A scene that stops on its arguments while it is set up stops with `<place>: the scene "<name>" failed: <reason>`. Each request drawn or found writes one line on standard error with its scene, frame count and directory.
 
 - **A drawn request is not drawn again.** Its frames go into `<cache>/<key>`, the key a hash of the tool's code and library versions, the scene, size, fps, frame count, args, quality, and the size and modification time of each file named in args. A request whose directory exists takes it as it is. Frames are drawn into a partial directory that is renamed when all are written.
-- **The frames.** A request has round(`duration` × `fps`) frames, at least 1, named `00000.png`, `00001.png` and on. Frame f is the scene at f / `fps` seconds. An opaque scene (`backdrop`) is written as JPEG at quality 0.95, `00000.jpg` and on. Every other scene is PNG with alpha, transparent where the scene draws nothing.
+- **The frames.** A request has round(`duration` × `fps`) frames, at least 1, named `00000.png`, `00001.png` and on. Frame f is the scene at f / `fps` seconds. The scene runs over the frames' own length, frames / `fps` seconds, which is `duration` rounded to whole frames. An opaque scene (`backdrop`) is written as JPEG at quality 0.95, `00000.jpg` and on. Every other scene is PNG with alpha, transparent where the scene draws nothing.
 
 ## The request
 
@@ -49,7 +49,7 @@ The options frames writes before a tool's name (`--theme`, `--renderer` and the 
 
 | Quality key | Meaning |
 | --- | --- |
-| `supersample` | the picture is drawn n times wider and higher and averaged down, a whole number from 1 to 4 |
+| `supersample` | the picture is drawn n times wider and higher and averaged down, a whole number from 1 to 4. A picture whose longer side times `supersample` is past the GPU's texture size (16384 on Apple GPUs) stops at its first frame |
 | `blur` | the samples drawn for each frame and averaged, a whole number from 1 to 32. 1 is no motion blur |
 | `shutter` | the share of the frame the shutter is open, from 0 to 1. Default 0.5 |
 | `draft` | `true` draws with `supersample` 1 and `blur` 1, whatever they are given as. Default `false` |
@@ -65,16 +65,16 @@ The options frames writes before a tool's name (`--theme`, `--renderer` and the 
 
 ## Shared arguments
 
-- **Ease.** An `ease` argument is one of `linear`, `in`, `out`, `inOut`, `expoOut`, `expoIn`, `expoInOut`, `quintOut`, `sineInOut`, `backOut`, `spring`. Each takes progress clamped to 0 to 1. `in`, `out` and `inOut` are cubic. `backOut` and `spring` overshoot once and settle.
+- **Ease.** An `ease` argument is one of `linear`, `in`, `out`, `inOut`, `expoOut`, `expoIn`, `expoInOut`, `quintOut`, `sineInOut`, `backOut`, `spring`. Each takes progress clamped to 0 to 1. `in`, `out` and `inOut` are cubic. The `expo` curves are 2^(10k − 10) moved and scaled to run from exactly 0 to exactly 1. `backOut` and `spring` overshoot once and settle.
 - **Colours** are CSS colour strings, such as `"#3182F6"` or `"rgba(0, 0, 0, 0.5)"`.
 - **Font.** `counter`, `chart`, `kinetic`, `morph` and `drop` take `font`, a CSS font-family list of fonts installed on the system. Default `Pretendard, "Apple SD Gothic Neo", "Helvetica Neue", sans-serif`.
 - **Emphasis.** In `kinetic` lines, `**words**` are drawn in `accent` and `==words==` get a marker bar behind them. The marks themselves are not drawn.
 - **Studio.** `phone` and `model` are lit by `studio`: `dark` or `bright`, the same 12 by 8 by 12 room with walls `#0b0c0f` or `#d8dadf` and five glowing panels (a 5 by 2.2 soft box above at 5 times white, strips left and right at 3.6 and 2.6, a fill in front at 1.2 and a kick behind at 1.6), blurred into a reflection environment, or the absolute path of an equirectangular `.hdr` image used as that environment. Its strength is `light`.
-- **Files.** A string in `args` that is the absolute path of an existing file is served to the page with the directory it is in, and its size and modification time go into the cache key. For a `.gltf` or `.json` file, the files beside it (4 levels deep, 4000 files at most) go into the key too. `phone` takes files as `media` and `studio`, `model` as `file` and `studio`, and `lottie` as `file`.
+- **Files.** `phone` takes files as `media` and `studio`, `model` as `file` and `studio`, and `lottie` as `file`. Such an argument given as an absolute path stops unless a file is there. The file is served to the page with the directory it is in, and its size and modification time go into the cache key. For a `model` `.gltf` or a `lottie` `.json`, which name files beside them, the files in that directory (4 levels deep, 4000 files at most) go into the key too.
 
 ### sweep
 
-A wipe of coloured layers that covers the whole picture at the middle of its duration: the layers come in back one first and go out the other side back one last, so a sweep placed at [cut − `duration`/2, cut + `duration`/2] hides the cut.
+A wipe of coloured layers that covers the whole picture at the middle of its duration: the layers come in back one first and go out the other side back one last, so a sweep placed at [cut − `duration`/2, cut + `duration`/2] hides the cut. The cover holds over the frame at the middle, or the two either side of it when the frame count is odd, whatever the shutter. A sweep of one frame stops.
 
 | Key | Meaning |
 | --- | --- |
@@ -245,7 +245,7 @@ A phone model built in code that shows a screenshot or a screen recording and tu
 
 | Key | Meaning |
 | --- | --- |
-| `media` | the absolute path of a `.png` or `.jpg` screenshot or a `.mp4`, `.mov` or `.webm` recording. Default none: a placeholder screen |
+| `media` | the absolute path of a `.png` or `.jpg` screenshot or a `.mp4`, `.mov` or `.webm` recording. A recording that cannot be moved to a frame's time in 10 s stops. Default none: a placeholder screen |
 | `in` | the second of the recording the clip starts on. Default 0 |
 | `speed` | a multiplier of the recording's playback. Default 1 |
 | `crop` | the part of the media shown, `[x, y, width, height]` in media pixels. Default the whole of it |
@@ -314,7 +314,7 @@ A Lottie animation (JSON) drawn with lottie-web's canvas renderer at its own fra
 
 ## What it does not cover
 
-- A scene's own code from the user: the scenes are the ten above.
+- A scene's own code from the user: the scenes are the eleven above.
 
 ## Check
 

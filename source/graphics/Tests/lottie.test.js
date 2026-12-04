@@ -137,7 +137,7 @@ describe("lottie", () => {
   test("stops on a file that is not there", async () => {
     const result = await run(documentOf({ scene: "lottie", duration: 1, args: { file: "/nowhere/lights.json" } }), ["--cache", cache]);
     assert.equal(result.code, 1);
-    assert.match(result.stderr, /the scene "lottie" failed: file: expected the absolute path of an existing Lottie JSON file, found "\/nowhere\/lights.json"/);
+    assert.match(result.stderr, /args\.file: no file is at \/nowhere\/lights\.json/);
   });
 
   test("stops on a fit it does not know", async () => {

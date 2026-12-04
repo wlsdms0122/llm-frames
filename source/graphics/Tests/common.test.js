@@ -43,6 +43,13 @@ describe("ease", () => {
     }
   });
 
+  test("the expo curves leave 0 and reach 1 without a jump", () => {
+    for (const name of ["expoIn", "expoOut", "expoInOut"]) {
+      assert.ok(curves[name](1e-9) < 1e-6, `${name} just after 0`);
+      assert.ok(curves[name](1 - 1e-9) > 1 - 1e-6, `${name} just before 1`);
+    }
+  });
+
   test("clamps its input", () => {
     assert.equal(ease("out", -1), 0);
     assert.equal(ease("out", 2), 1);

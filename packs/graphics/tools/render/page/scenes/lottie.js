@@ -1,5 +1,7 @@
 export const kind = "canvas";
 export const quality = { supersample: 2, blur: 5 };
+// The arguments that take a file, each with the extensions of a file that reads the files beside it.
+export const files = { file: [".json"] };
 export const defaults = {
   file: "",
   fit: "contain",

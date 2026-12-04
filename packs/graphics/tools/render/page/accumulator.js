@@ -53,6 +53,10 @@ export class Accumulator {
       antialias: false,
     });
     if (!gl) throw new Error("WebGL2 is not available, and samples are averaged with it");
+    const largest = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    if (Math.max(width, height) * scale > largest) {
+      throw new Error(`the picture ${width} x ${height} at supersample ${scale} is wider than the GPU draws, ${largest} pixels`);
+    }
     if (!gl.getExtension("EXT_color_buffer_float")) {
       throw new Error("EXT_color_buffer_float is not available, and samples are summed in half floats");
     }
