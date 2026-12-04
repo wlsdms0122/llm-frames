@@ -49,7 +49,7 @@ frames packs
 
 Tracking a target and finding text on screen are tools of the packs `tracking` and `ocr` in [`packs/`](packs/) ([Tools](#tools)). Each holds a program built from source beside frames, which is built before its pack is installed, and a script that fills requests with what that program gives.
 
-Motion graphics drawn in a browser are the tool of the pack `graphics`, whose build copies the JavaScript libraries its scenes use from `source/graphics` into the pack. It runs with Node 22 or later and Google Chrome.
+Motion graphics drawn in a browser are the tool of the pack `graphics`, whose build copies the JavaScript libraries its scenes use from `source/graphics` into the pack. It runs with Node 22 or later and Google Chrome. The pack also carries three sound effects to go with its scenes, `graphics/whoosh.wav`, `graphics/pop.wav` and `graphics/tick.wav` ([document/howto/sound-effects.md](document/howto/sound-effects.md)).
 
 A pack is installed after the packs it requires ([PACK.md](document/PACK.md)). The other packs there, `film` and `text`, are installed the same way.
 
@@ -223,6 +223,8 @@ The other tools fill requests. A request is an object with the key `tool` that s
 - `tracking/follow` fills each `motion` written as `{"tool": "tracking/follow", "target": "area"}` with motion data from the samples `tracking/track` prints for its target, tracked from the frame the clip's instant shows. The request picks the parts of the motion the clip takes, the tracker, where the target is again after the tracker loses it, and what the frames between two runs tracked are written as, and the tool tells on standard error where a target was lost ([tracking/follow](packs/tracking/tools/follow/README.md)).
 - `text/counter`, of the pack `text`, fills each `media` written as `{"tool": "text/counter", "to": 12840, "duration": 3, "title": {...}}` with a compound clip of titles that count to that number, one title for each number shown, since a title's text does not change over time ([text/counter](packs/text/tools/counter/README.md)).
 - `graphics/render`, of the pack `graphics`, fills each `media` written as `{"tool": "graphics/render", "scene": "confetti", "duration": 3}` with an image sequence of that scene drawn in headless Chrome: a wipe, confetti, a flowing backdrop, a rolling number, a chart or a donut that draws itself, line icons that change into one another, kinetic type, chips that fall and pile up, a phone or a glTF model turning under studio lights, a desktop or browser window showing a screenshot or a recording, a Lottie animation, or a scene module of the user's given by its path. Drawn frames are kept in a cache and found there for the same request ([graphics/render](packs/graphics/tools/render/README.md)).
+
+The pack `graphics` also holds `graphics/clean`, which fills no request: it removes from the cache of `graphics/render` the sequences not used for 30 days, or `--unused` days, or with `--all` every one, and prints what it removed and kept: `frames graphics/clean --unused 7` ([graphics/clean](packs/graphics/tools/clean/README.md)).
 
 A target named by its text is the clip's own `area` holding an `ocr/find-text` request, which the motion request names with `"target": "area"`, so `ocr/find-text` runs first: `frames ocr/find-text /path/to/edit.json | frames tracking/follow - | frames render - -o /path/to/out/edit.mp4`.
 
@@ -875,7 +877,7 @@ Times are rounded to the microsecond and positions, sizes, opacities and the num
 - [document/GUIDE.md](document/GUIDE.md): the editing loop from material to delivery, writing a guide, a how-to or a tool, and editing a document without changing what it shows.
 - [document/PRESET.md](document/PRESET.md): how to write a transition, an animation and a filter.
 - [document/PACK.md](document/PACK.md): what a pack holds, how to make one, a form, a template and a tool.
-- [document/howto/](document/howto/): techniques that belong to no form, such as [motion graphics](document/howto/motion-graphics.md), [effects](document/howto/effects.md) and [text on a path](document/howto/text-on-a-path.md).
+- [document/howto/](document/howto/): techniques that belong to no form, such as [motion graphics](document/howto/motion-graphics.md), [sound effects for motion graphics](document/howto/sound-effects.md), [effects](document/howto/effects.md) and [text on a path](document/howto/text-on-a-path.md).
 - [packs/](packs/): packs kept beside frames, each a directory `frames install` takes.
 - [document/ARCHITECTURE.md](document/ARCHITECTURE.md): how an implementation is laid out.
 - [document/MEASUREMENTS.md](document/MEASUREMENTS.md): the measurements behind the specification's bounds and constants.

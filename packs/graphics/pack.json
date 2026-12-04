@@ -2,5 +2,5 @@
   "engine": "^0.1",
   "name": "Graphics",
   "version": "0.1.0",
-  "description": "Motion graphics drawn in headless Chrome: render fills requests for a scene with the image sequence it draws"
+  "description": "Motion graphics drawn in headless Chrome: render fills requests for a scene with the image sequence it draws, clean empties its cache, and media holds a whoosh, a pop and a tick to go with the scenes"
 }

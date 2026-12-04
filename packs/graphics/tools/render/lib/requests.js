@@ -1,8 +1,8 @@
-import { createHash } from "node:crypto";
 import { readdir, realpath, stat } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { frameCount } from "../page/common/sampling.js";
+import { cacheKey } from "./cache.js";
 import { Stop, quoted } from "./stop.js";
 
 export const TOOL = "graphics/render";
@@ -241,10 +241,7 @@ export function completed(plan, { theme, duration }, code) {
   const frames = plan.frames ?? frameCount(duration, plan.fps);
   const { args, pageArgs, takesFont, stamps, ...drawn } = plan;
   const { scene, width, height, fps, supersample, blur, shutter } = plan;
-  const key = createHash("sha256")
-    .update(JSON.stringify({ code, scene, size: [width, height], fps, frames, args, quality: { supersample, blur, shutter }, stamps, theme }))
-    .digest("hex")
-    .slice(0, 16);
+  const key = cacheKey(JSON.stringify({ code, scene, size: [width, height], fps, frames, args, quality: { supersample, blur, shutter }, stamps, theme }));
   return {
     ...drawn,
     frames,

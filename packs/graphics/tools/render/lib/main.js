@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
-import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { sampleTimes } from "../page/common/sampling.js";
+import { CACHE, partialDirectory, sequenceDirectory, used } from "./cache.js";
 import { launch } from "./chrome.js";
 import { sequenceFacts } from "./frames.js";
 import { TOOL, collect, completed, plan, sceneNames } from "./requests.js";
@@ -18,7 +18,6 @@ const COMMON = join(PAGE, "common");
 const HELPERS = "graphics/";
 const VENDOR = join(HERE, "vendor");
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const CACHE = join(homedir(), "Library", "Caches", "frames-graphics");
 const PAGES = 4;
 const FRAMES_PER_PAGE = 20;
 // The options of frames written before a tool's name, which frames passes on to the tool and the tool to each frames
@@ -227,17 +226,18 @@ async function exists(path) {
   return (await stat(path).catch(() => null)) !== null;
 }
 
-// The directory that holds the request's frames, drawn unless the cache already holds them.
+// The directory that holds the request's frames, drawn unless the cache already holds them, its last use set to now.
 async function draw(plan, context, options) {
-  const directory = join(options.cache, plan.key);
+  const directory = sequenceDirectory(options.cache, plan.key);
   if (await exists(directory)) {
+    await used(directory);
     process.stderr.write(`${TOOL}: ${plan.where}: ${plan.scene}, ${plan.frames} frames found in ${directory}\n`);
     return directory;
   }
   const started = performance.now();
   context.server.missing.clear();
   context.browser ??= await launch(options.chrome);
-  const partial = `${directory}.partial-${process.pid}`;
+  const partial = partialDirectory(options.cache, plan.key, process.pid);
   await rm(partial, { recursive: true, force: true });
   await mkdir(partial, { recursive: true });
   try {
@@ -249,6 +249,7 @@ async function draw(plan, context, options) {
   } finally {
     await rm(partial, { recursive: true, force: true });
   }
+  await used(directory);
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   process.stderr.write(`${TOOL}: ${plan.where}: ${plan.scene}, ${plan.frames} frames drawn in ${seconds} s into ${directory}\n`);
   return directory;

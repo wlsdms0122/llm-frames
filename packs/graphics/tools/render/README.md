@@ -4,6 +4,8 @@ Fills each `graphics/render` request of a document with an image sequence it dra
 
 A request stands where media does and names a scene, its arguments and, where its clip does not give it, its duration. The tool draws the scene in headless Chrome, frame by frame, into a directory of PNG or JPEG files, and replaces the request with `{"kind": "imageSequence", "directory": <dir>, "fps": <fps>}`. The clip that carries it is one clip, with its own `position`, `scale`, `opacity`, animation and `parent`.
 
+The pack's `media/` holds three sounds to go with the scenes, `graphics/whoosh.wav`, `graphics/pop.wav` and `graphics/tick.wav`, and [Sound effects for motion graphics](../../../../document/howto/sound-effects.md) shows where to place each against a scene.
+
 ## Running it
 
 ```
@@ -29,7 +31,8 @@ The tool asks the frames that runs it, which frames names in the environment var
 
 What the tool cannot fill stops with `graphics/render: <place>: <reason>` on standard error and exit code 1, and nothing is printed. A scene that stops on its arguments while it is set up stops with `<place>: the scene "<name or path>" failed: <reason>`. Each request drawn or found writes one line on standard error with its scene, frame count and directory.
 
-- **A drawn request is not drawn again.** Its frames go into `<cache>/<key>`, the key a hash of the tool's code and library versions, the scene, size, fps, frame count, args, quality, the colours and font of the theme, the size and modification time of each file named in args, and for a scene module those of each file in its folder. A request whose directory exists takes it as it is. Frames are drawn into a partial directory that is renamed when all are written.
+- **A drawn request is not drawn again.** Its frames go into `<cache>/<key>`, the key a hash of the tool's code and library versions, the scene, size, fps, frame count, args, quality, the colours and font of the theme, the size and modification time of each file named in args, and for a scene module those of each file in its folder. A request whose directory exists takes it as it is. Frames are drawn into a partial directory, `<key>.partial-<pid>` with the id of the drawing process, that is renamed when all are written.
+- **Last use.** A sequence directory's modification time is when it was last used: the tool sets it to now when it renames the directory into place and when it finds it for a request. [`graphics/clean`](../clean/README.md) removes from the cache the sequences not used for a number of days, or all of them, and the partial directories of drawings that stopped.
 - **The frames.** A request has round(`duration` × `fps`) frames, at least 1, named `00000.png`, `00001.png` and on. Frame f is the scene at f / `fps` seconds. The scene runs over the frames' own length, frames / `fps` seconds, which is `duration` rounded to whole frames. An opaque scene (`backdrop`) is written as JPEG at quality 0.95, `00000.jpg` and on. Every other scene is PNG with alpha, transparent where the scene draws nothing.
 
 ## The request
@@ -96,7 +99,7 @@ Paper confetti thrown from a point, from the two bottom corners or from above, e
 | Key | Meaning |
 | --- | --- |
 | `mode` | `burst` (from one point), `cannons` (from the two bottom corners) or `rain` (from above). Default `burst` |
-| `at` | the seconds the burst or the cannons fire, or the rain starts. Default 0.1 |
+| `at` | the seconds the burst or the cannons fire, each piece of a burst within 0.04 s after it and of the cannons within 0.06 s, or the rain starts. Default 0.1 |
 | `x`, `y` | the burst point, as shares of width and height. Default 0.5, 0.55 |
 | `count` | the pieces, a whole number from 0. Default 160 for `burst`, 220 for `cannons`, 140 for `rain` |
 | `colors` | the pieces' colours. Default `["#3182F6", "#5BC0FF", "#FFD23F", "#FF6B9A", "#34C77B", "#8B5CF6"]` |
@@ -140,13 +143,13 @@ A number whose digits roll like an odometer from `from` to `to`, with an optiona
 | `accent` | the prefix's and unit's colour. Default `"#3182F6"` |
 | `labelColor` | the label's colour. Default `"#6B7684"` |
 | `align` | `left`, `center` or `right` in the picture, 40 pixels in from its edges. Default `center` |
-| `bump` | the number grows to 1.06 × as it lands and settles back. Default `true` |
+| `bump` | the number grows to 1.06 × as it lands, at its largest 1/12 s after `at` + 0.85 × `dur`, and settles back. Default `true` |
 | `enter` | the number rises and fades in over the first 0.4 seconds. Default `true` |
 | `font` | the font list. Default the shared font |
 
 ### chart
 
-A bar, line or donut chart that draws itself, its values counting up with it: bars grow one after another, each starting when the one before is about half grown; the line draws from left to right with the area under it, and each dot pops in as the line reaches it; the donut's ring sweeps in clockwise from 12 o'clock.
+A bar, line or donut chart that draws itself, its values counting up with it: bars grow one after another, bar i of n from `at` + i × (`dur` / n) × 0.55 over (`dur` / n) × 2.2 seconds on `expoOut`, so each starts when the one before is about four fifths grown; the line draws from left to right with the area under it, and each dot pops in as the line reaches it; the donut's ring sweeps in clockwise from 12 o'clock.
 
 | Key | Meaning |
 | --- | --- |
