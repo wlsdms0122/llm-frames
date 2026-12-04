@@ -1,3 +1,4 @@
+import { color as themed } from "../common/color.js";
 import { backOutWith, bounceOut, clamp, curves, ease, quartOut } from "../common/ease.js";
 import { between, seeded } from "../common/random.js";
 import { FONT, emphasis } from "../common/text.js";
@@ -155,7 +156,7 @@ function checked(options) {
     return {
       text: given.text,
       size: given.size ?? options.size,
-      color: given.color ?? options.color,
+      color: given.color === undefined ? options.color : themed(given.color, `lines[${index}].color`),
       weight: given.weight ?? options.weight,
     };
   });
@@ -165,6 +166,7 @@ function checked(options) {
 // own element at the place measured there, so shaping, kerning and wrapping are the browser's.
 export default async function kinetic({ root, w, h, duration, args }) {
   const options = { ...defaults, ...args };
+  for (const key of ["color", "accent", "marker"]) options[key] = themed(options[key], key);
   const { preset, start, gap, pace, exit, font, accent, marker, align, valign, pad, leading, tracking, shadow } = options;
   const lines = checked(options);
   const motion = PRESETS[preset];

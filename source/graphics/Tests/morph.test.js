@@ -191,6 +191,6 @@ describe("morph", () => {
   test("stops on a badge that is not a colour or false", async () => {
     const result = await run(documentOf({ scene: "morph", duration: 1, args: { badge: 3 } }), ["--cache", cache]);
     assert.equal(result.code, 1);
-    assert.match(result.stderr, /badge: 3 is not a colour/);
+    assert.match(result.stderr, /badge: 3 is neither a theme colour \(accent, background, shadow, text\) nor a CSS colour/);
   });
 });

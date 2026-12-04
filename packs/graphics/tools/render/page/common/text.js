@@ -1,4 +1,5 @@
-// The font list a text scene falls back through where its `font` is not given.
+// A font list: the `font` default of the text scenes, which the tool gives the theme's font in its place, and the type
+// of `phone`'s placeholder screen.
 export const FONT = `Pretendard, "Apple SD Gothic Neo", "Helvetica Neue", sans-serif`;
 
 // The runs of `text`: `**words**` is accent and `==words==` is marked, and the marks themselves are not drawn.

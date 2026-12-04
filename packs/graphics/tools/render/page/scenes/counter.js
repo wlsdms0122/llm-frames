@@ -1,3 +1,4 @@
+import { color as themed } from "../common/color.js";
 import { clamp, curves, ease } from "../common/ease.js";
 import { FONT } from "../common/text.js";
 
@@ -68,6 +69,7 @@ function element(tag, style, text) {
 // A number whose digits roll like an odometer to their value, with an optional prefix, unit and label.
 export default async function counter({ root, args }) {
   const settings = { ...defaults, ...args };
+  for (const key of ["color", "accent", "labelColor"]) settings[key] = themed(settings[key], key);
   const { from, to, at, dur, prefix, unit, label, decimals, comma, size, color, accent, labelColor, align, bump, enter, font } = settings;
   if (!(align in ALIGNS)) throw new Error(`align: expected one of ${Object.keys(ALIGNS).join(", ")}, found ${JSON.stringify(align)}`);
   if (!(settings.ease in curves)) throw new Error(`ease: no curve is named ${JSON.stringify(settings.ease)}`);

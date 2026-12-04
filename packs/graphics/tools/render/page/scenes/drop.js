@@ -1,3 +1,4 @@
+import { color as themed } from "../common/color.js";
 import { between, seeded } from "../common/random.js";
 import { FONT } from "../common/text.js";
 
@@ -140,9 +141,26 @@ export function simulation(Matter, list, { w, h, floor, walls, bounce }) {
   };
 }
 
+// `options` with each colour it gives, `colors`, `ink` and an item's `color` and `ink`, as a CSS colour.
+function painted(options) {
+  const { colors, ink, items } = options;
+  const item = (value, index) => {
+    if (!value || typeof value !== "object") return value;
+    const own = { ...value };
+    for (const key of ["color", "ink"]) if (own[key] !== undefined) own[key] = themed(own[key], `items[${index}].${key}`);
+    return own;
+  };
+  return {
+    ...options,
+    colors: Array.isArray(colors) ? colors.map((value, index) => themed(value, `colors[${index}]`)) : colors,
+    ink: ink === null ? null : themed(ink, "ink"),
+    items: Array.isArray(items) ? items.map(item) : items,
+  };
+}
+
 // Text chips and emoji that fall one by one, bounce and roll as rigid bodies and pile up on the floor.
 export default async function drop({ canvas, w, h, ss, args, lib }) {
-  const options = { ...defaults, ...args };
+  const options = painted({ ...defaults, ...args });
   const { font, floor, walls, bounce, shadow } = options;
   const Matter = await lib("matter");
   const context = canvas.getContext("2d");

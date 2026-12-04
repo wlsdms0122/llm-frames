@@ -2,12 +2,12 @@
 
 Fills each `graphics/render` request of a document with an image sequence it draws: kinetic text, a rolling counter, a chart that draws itself, line icons that change into one another, confetti, falling chips, a transition wipe, a drifting backdrop, a phone or a glTF model turning under studio lights, a Lottie animation, or a scene module of your own.
 
-A request stands where media does and names a scene, its duration and its arguments. The tool draws the scene in headless Chrome, frame by frame, into a directory of PNG or JPEG files, and replaces the request with `{"kind": "imageSequence", "directory": <dir>, "fps": <fps>}`. The clip that carries it is one clip, with its own `position`, `scale`, `opacity`, animation and `parent`.
+A request stands where media does and names a scene, its arguments and, where its clip does not give it, its duration. The tool draws the scene in headless Chrome, frame by frame, into a directory of PNG or JPEG files, and replaces the request with `{"kind": "imageSequence", "directory": <dir>, "fps": <fps>}`. The clip that carries it is one clip, with its own `position`, `scale`, `opacity`, animation and `parent`.
 
 ## Running it
 
 ```
-frames graphics/render [--cache <dir>] [--chrome <path>] [--pages <n>] <document.json | ->
+frames graphics/render [--cache <dir>] [--chrome <path>] [--pages <n>] [--args <args.json>] <document.json | ->
 ```
 
 It is one Node script in the tool's directory of the pack `graphics`, `packs/graphics/tools/render/`. It needs Node 22.15 or later and Google Chrome. Its libraries are copied into `tools/render/vendor/` by `source/graphics/build.sh`: run that once, then `frames install "$PWD/packs/graphics"`. It prints the filled document on standard output, so it chains into the next tool or into `render`:
@@ -22,11 +22,14 @@ frames graphics/render /path/to/edit.json | frames render - -o /path/to/out/edit
 | `--cache <dir>` | where drawn sequences are kept and found again, an absolute path. Default `~/Library/Caches/frames-graphics` |
 | `--chrome <path>` | the Chrome executable that draws, an absolute path. Default `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` |
 | `--pages <n>` | the browser pages that draw one request at once, each over its own run of frames, a whole number above 0. Default 4. A request gets one page for each 20 frames at most |
+| `--args <args.json>` | the arguments of a template document, an absolute path. `frames theme` and `frames timeline` read the document with them, since an argument can change its theme and its clips' ranges. Default: none, so a template takes its defaults |
 | `--help` | prints the usage |
 
-The options frames writes before a tool's name (`--theme`, `--renderer` and the rest) are passed on and skipped. What the tool cannot fill stops with `graphics/render: <place>: <reason>` on standard error and exit code 1, and nothing is printed. A scene that stops on its arguments while it is set up stops with `<place>: the scene "<name or path>" failed: <reason>`. Each request drawn or found writes one line on standard error with its scene, frame count and directory.
+The tool asks the frames that runs it, which frames names in the environment variable `FRAMES_EXECUTABLE`, for the theme each request's sequence resolves with and the media range each clip plays, and passes on to it the options frames writes before a tool's name (`--theme`, `--renderer` and the rest). It asks about a copy of the document in which each request is an image sequence of one transparent frame that lasts the request's frames, or a day where it gives no `duration`, another tool's `media` request a day's such sequence, its `area` or `crop` request the rectangle `[0, 0, 1, 1]`, and its `motion` request is removed: `frames timeline <copy> --json` once, and `frames theme <copy>` once for each sequence that holds a request, with `--nested <place>` for a nested one. A document without a request is printed as it is and frames is not asked. Without `FRAMES_EXECUTABLE`, as when the tool is run other than by frames, a document with a request stops, and a command of frames that fails stops with what it wrote. Another tool's request anywhere else stops, to be filled first.
 
-- **A drawn request is not drawn again.** Its frames go into `<cache>/<key>`, the key a hash of the tool's code and library versions, the scene, size, fps, frame count, args, quality, the size and modification time of each file named in args, and for a scene module those of each file in its folder. A request whose directory exists takes it as it is. Frames are drawn into a partial directory that is renamed when all are written.
+What the tool cannot fill stops with `graphics/render: <place>: <reason>` on standard error and exit code 1, and nothing is printed. A scene that stops on its arguments while it is set up stops with `<place>: the scene "<name or path>" failed: <reason>`. Each request drawn or found writes one line on standard error with its scene, frame count and directory.
+
+- **A drawn request is not drawn again.** Its frames go into `<cache>/<key>`, the key a hash of the tool's code and library versions, the scene, size, fps, frame count, args, quality, the colours and font of the theme, the size and modification time of each file named in args, and for a scene module those of each file in its folder. A request whose directory exists takes it as it is. Frames are drawn into a partial directory that is renamed when all are written.
 - **The frames.** A request has round(`duration` × `fps`) frames, at least 1, named `00000.png`, `00001.png` and on. Frame f is the scene at f / `fps` seconds. The scene runs over the frames' own length, frames / `fps` seconds, which is `duration` rounded to whole frames. An opaque scene (`backdrop`) is written as JPEG at quality 0.95, `00000.jpg` and on. Every other scene is PNG with alpha, transparent where the scene draws nothing.
 
 ## The request
@@ -41,7 +44,7 @@ The options frames writes before a tool's name (`--theme`, `--renderer` and the 
 | --- | --- |
 | `tool` | `"graphics/render"`. Required |
 | `scene` | `sweep`, `confetti`, `backdrop`, `counter`, `chart`, `kinetic`, `morph`, `drop`, `phone`, `model` or `lottie`, or the absolute path of a scene module, a `.js` file (Your own scene). Required |
-| `duration` | the seconds the scene lasts, above 0. Required |
+| `duration` | the seconds the scene lasts, above 0. Default: the end of the media range its clip plays, the `source` end `frames timeline` gives the clip whose `media` the request is, so the scene runs from media time 0 to the last media time the clip shows and the frames before the clip's start are drawn and not shown. Where that range runs to the media's own end (a storyline clip without `out`, a single-time `at` without `out`, or `loop` without `out`) the length is not known and the request stops: `<place>.media: duration: the clip plays its media to the media's own end, so the scene's length is not known: write "duration"`. While a request has no `duration`, another tool's `media` request still in the document stops, naming it, to be filled first, since its length may set the clip's range. A given `duration` is not checked against the clip, whose media holds or loops past it as any media |
 | `size` | the picture's `[width, height]` in pixels, whole numbers from 1 to 16384. Default: the `format.size` of the sequence the request is in |
 | `fps` | the frames a second it is drawn at, above 0. Default: the `format.fps` of the sequence the request is in |
 | `args` | the scene's arguments, an object. Each key the scene takes has a default (below). A key it does not take stops, and so does a value of another type than a default that is a number, string or boolean |
@@ -66,8 +69,8 @@ The options frames writes before a tool's name (`--theme`, `--renderer` and the 
 ## Shared arguments
 
 - **Ease.** An `ease` argument is one of `linear`, `in`, `out`, `inOut`, `expoOut`, `expoIn`, `expoInOut`, `quintOut`, `sineInOut`, `backOut`, `spring`. Each takes progress clamped to 0 to 1. `in`, `out` and `inOut` are cubic. The `expo` curves are 2^(10k − 10) moved and scaled to run from exactly 0 to exactly 1. `backOut` and `spring` overshoot once and settle.
-- **Colours** are CSS colour strings, such as `"#3182F6"` or `"rgba(0, 0, 0, 0.5)"`.
-- **Font.** `counter`, `chart`, `kinetic`, `morph` and `drop` take `font`, a CSS font-family list of fonts installed on the system. Default `Pretendard, "Apple SD Gothic Neo", "Helvetica Neue", sans-serif`.
+- **Colours** are the name of a colour of the theme the request's sequence resolves with, such as `"accent"`, `"text"` or a colour the document's `theme` adds, or CSS colour strings, such as `"#3182F6"` or `"rgba(0, 0, 0, 0.5)"`. A theme colour's name is taken before CSS, so a theme colour named `"blue"` is the theme's. Every colour argument takes them, those inside lists and items (`lines[].color`, `icons[].color`, `items[].color` and `items[].ink`) among them, and `phone`'s `finish` after its own names. A colour that is neither stops the scene: `<place>: the scene "counter" failed: accent: "acent" is neither a theme colour (accent, background, shadow, text) nor a CSS colour`.
+- **Font.** `counter`, `chart`, `kinetic`, `morph` and `drop` take `font`, a CSS font-family list of fonts installed on the system. Default: the `font` of the theme the request's sequence resolves with, each family quoted, `"Helvetica Neue", "Apple SD Gothic Neo"` under the base theme, as a document's titles. Chrome sees the fonts installed on the system alone, so a family that only the `fonts/` folder of a pack holds is not drawn: give such a theme's requests a `font` installed on the system.
 - **Emphasis.** In `kinetic` lines, `**words**` are drawn in `accent` and `==words==` get a marker bar behind them. The marks themselves are not drawn.
 - **Studio.** `phone` and `model` are lit by `studio`: `dark` or `bright`, the same 12 by 8 by 12 room with walls `#0b0c0f` or `#d8dadf` and five glowing panels (a 5 by 2.2 soft box above at 5 times white, strips left and right at 3.6 and 2.6, a fill in front at 1.2 and a kick behind at 1.6), blurred into a reflection environment, or the absolute path of an equirectangular `.hdr` image used as that environment. Its strength is `light`.
 - **Files.** `phone` takes files as `media` and `studio`, `model` as `file` and `studio`, and `lottie` as `file`. Such an argument given as an absolute path stops unless a file is there. The file is served to the page with the directory it is in, and its size and modification time go into the cache key. For a `model` `.gltf` or a `lottie` `.json`, which name files beside them, the files in that directory, at any depth, go into the key too. A directory of more than 4000 files stops, so keep such a file in a folder of its own.
@@ -251,7 +254,7 @@ A phone model built in code that shows a screenshot or a screen recording and tu
 | `crop` | the part of the media shown, `[x, y, width, height]` in media pixels. Default the whole of it |
 | `move` | `hero`, `turn`, `orbit`, `float`, `tilt` or `still` (below). Default `hero` |
 | `keys` | a path of keys (`at`, `ease` and any of `rx`, `ry`, `rz` in degrees, `x`, `y` in phone heights, `s` the scale), which replaces `move`. Default none |
-| `finish` | `natural`, `black`, `white`, `desert`, `blue` or a CSS colour for both frame and back. Default `natural` |
+| `finish` | `natural`, `black`, `white`, `desert`, `blue` or a colour (Shared arguments) for both frame and back. Default `natural` |
 | `fit` | the share of the picture's height the phone fills at rest, above 0. Default 0.8 |
 | `island` | a black camera pill over the top of the screen. Default `false` with media, `true` without |
 | `light` | a multiplier of the studio light and the key light, from 0. Default 1 |
@@ -317,18 +320,20 @@ A Lottie animation (JSON) drawn with lottie-web's canvas renderer at its own fra
 A `scene` given as an absolute path is a scene module, a `.js` file. A path where no file is, or a file that does not end in `.js`, stops. The tool imports the module in Node to read its exports, then the page imports it and draws it like a scene of the tool, with the same frames, quality, motion blur and cache.
 
 ```js
+import { color } from "graphics/color.js";
 import { ease } from "graphics/ease.js";
 
 export const kind = "canvas";
 export const quality = { supersample: 2, blur: 5 };
-export const defaults = { color: "#3182F6", at: 0.2 };
+export const defaults = { fill: "accent", at: 0.2 };
 
 export default async function bar({ canvas, args }) {
-  const { color, at } = { ...defaults, ...args };
+  const { fill, at } = { ...defaults, ...args };
+  const paint = color(fill, "fill");
   const context = canvas.getContext("2d");
   return (time) => {
     context.clearRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = color;
+    context.fillStyle = paint;
     context.fillRect(0, 0, canvas.width * ease("expoOut", (time - at) / 0.8), canvas.height);
   };
 }
@@ -350,7 +355,7 @@ An export of another type stops with `<place>.scene: <path>: <export>: <reason>`
 | `w`, `h` | the picture's width and height in pixels |
 | `fps`, `frames`, `duration` | the frame rate, the frame count, and the seconds the frames last, `frames` / `fps` |
 | `ss` | the supersample |
-| `args` | the request's `args` as given, not merged with `defaults`, each file argument replaced by its URL |
+| `args` | the request's `args` as given, not merged with `defaults`, each file argument replaced by its URL, and with `font`, the theme's font as a CSS font-family list (Font, under Shared arguments), where `defaults` has `font` and `args` does not |
 | `canvas` | for `canvas`, the canvas the scene draws into, `w` × `ss` by `h` × `ss` pixels. `null` for `dom` |
 | `root` | the element the scene is in, `w` by `h` CSS pixels, positioned and clipping. For `dom` the page is drawn at `ss` device pixels a CSS pixel |
 | `lib(name)` | a promise of the library `d3`, `matter` (Matter.js) or `lottie` (lottie-web, canvas renderer) |
@@ -369,8 +374,8 @@ The shared helpers are imported as `graphics/<file>`, in Node and in the page:
 
 - `graphics/ease.js`: `ease(curve, k)`, `k` clamped to 0 to 1 on a curve of `curves` (the `ease` names of Shared arguments) or a function, `clamp`, `quartOut`, `bounceOut` and `backOutWith(overshoot)`.
 - `graphics/random.js`: `seeded(seed)`, a generator of numbers in [0, 1) that repeats for a seed, and `between(random, low, high)`.
-- `graphics/color.js`: `channels(context, color)`, a CSS colour as [red, green, blue, alpha] read through a 2D context.
-- `graphics/text.js`: `FONT`, the shared font list, and `emphasis(text)`, the runs of `text` with `**accent**` and `==marked==` words.
+- `graphics/color.js`: `color(value, name)`, `value` as a CSS colour: the name of a colour of the theme the request's sequence resolves with gives its value, and any other string is taken as CSS. One that is neither throws `<name>: <value> is neither a theme colour (<names>) nor a CSS colour`, so called while the scene is set up it stops the scene naming the argument. It reads the theme in the page alone. `channels(context, color)`, a CSS colour as [red, green, blue, alpha] read through a 2D context, or for a colour outside sRGB, such as `color(display-p3 ...)`, read from one sRGB pixel it is drawn into.
+- `graphics/text.js`: `FONT`, the font list `Pretendard, "Apple SD Gothic Neo", "Helvetica Neue", sans-serif`, and `emphasis(text)`, the runs of `text` with `**accent**` and `==marked==` words.
 - `graphics/keys.js`: `keyed(keys, time)`, the values a path of keys gives at `time`.
 - `graphics/outline.js`: the outlines of line icons and the morph of `morph`: `commands`, `absolute`, `pathString`, `shapePath(element)`, `pairs(source, target)` and `between(pair, k)`.
 - `graphics/sampling.js`: `sampleTimes(frame, fps, blur, shutter)`, the times of a frame's samples, and `frameCount(duration, fps)`.
@@ -380,7 +385,10 @@ The shared helpers are imported as `graphics/<file>`, in Node and in the page:
 
 ```
 source/graphics/build.sh
+(cd source/frames && swift build -c release)
 node --test --test-concurrency=1 'source/graphics/Tests/*.test.js'
 ```
+
+The tests run the tool as frames runs it, with `FRAMES_EXECUTABLE` set to `source/frames/.build/release/frames` and `FRAMES_HOME` to an empty temporary folder.
 
 The tests of `phone` make their recording with `swift` (Xcode or its command line tools), and those of `lottie` read the test animations `build.sh` installs in `source/graphics/node_modules/lottie-web`.

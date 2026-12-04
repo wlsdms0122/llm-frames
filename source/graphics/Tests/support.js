@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { rmSync } from "node:fs";
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -7,6 +8,11 @@ import { inflateSync } from "node:zlib";
 
 export const TOOL = join(dirname(fileURLToPath(import.meta.url)), "../../../packs/graphics/tools/render");
 export const RENDER = join(TOOL, "render");
+// The frames the tool asks, as frames gives it in FRAMES_EXECUTABLE, built by `swift build -c release` in source/frames.
+export const FRAMES = join(dirname(fileURLToPath(import.meta.url)), "../../frames/.build/release/frames");
+// An empty FRAMES_HOME, so frames finds no pack installed for the user.
+const HOME = await mkdtemp(join(tmpdir(), "graphics-test-home-"));
+process.on("exit", () => rmSync(HOME, { recursive: true, force: true }));
 
 export async function temporary() {
   return mkdtemp(join(tmpdir(), "graphics-test-"));
@@ -16,10 +22,12 @@ export async function remove(path) {
   await rm(path, { recursive: true, force: true });
 }
 
-// Runs the tool on `document` with `options` and gives its exit code, standard output and standard error.
+// Runs the tool on `document` with `options` as frames runs it, and gives its exit code, standard output and standard
+// error.
 export function run(document, options = []) {
+  const env = { ...process.env, FRAMES_EXECUTABLE: FRAMES, FRAMES_HOME: HOME };
   return new Promise((resolve) => {
-    const child = execFile(RENDER, [...options, "-"], { maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
+    const child = execFile(RENDER, [...options, "-"], { env, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
       resolve({ code: error ? error.code : 0, stdout, stderr });
     });
     child.stdin.end(JSON.stringify(document));

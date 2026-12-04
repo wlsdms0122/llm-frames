@@ -1,4 +1,4 @@
-import { channels } from "../common/color.js";
+import { channels, color as themed } from "../common/color.js";
 import { curves } from "../common/ease.js";
 import { keyed } from "../common/keys.js";
 import { FONT } from "../common/text.js";
@@ -207,10 +207,9 @@ export default async function phone({ canvas, w, h, fps, duration, args, image, 
   let colours;
   if (typeof finish === "string" && Object.hasOwn(FINISHES, finish)) {
     colours = FINISHES[finish];
-  } else if (typeof finish === "string" && CSS.supports("color", finish)) {
-    colours = [finish, finish];
   } else {
-    throw new Error(`finish: expected ${Object.keys(FINISHES).join(", ")} or a CSS colour, found ${JSON.stringify(finish)}`);
+    const css = themed(finish, "finish");
+    colours = [css, css];
   }
   const route = keys === null ? path(move, duration) : checkedKeys(keys, POSE_NAMES, curves);
 

@@ -1,4 +1,4 @@
-import { channels } from "../common/color.js";
+import { channels, color as themed } from "../common/color.js";
 
 
 export const kind = "canvas";
@@ -70,8 +70,7 @@ function compiled(gl, type, source) {
 
 // `color` as red, green and blue from 0 to 1. Alpha is dropped: the backdrop is opaque.
 function rgb(context, name, color) {
-  if (typeof color !== "string" || !CSS.supports("color", color)) throw new Error(`${name}: ${JSON.stringify(color)} is not a colour`);
-  return channels(context, color).slice(0, 3).map((value) => value / 255);
+  return channels(context, themed(color, name)).slice(0, 3).map((value) => value / 255);
 }
 
 // An opaque background of pale colour blobs drifting slowly over a base colour, with a fine grain that changes each
@@ -84,7 +83,7 @@ export default async function backdrop({ canvas, w, h, args }) {
   if (!(spread > 0)) throw new Error(`spread: expected a size above 0, found ${spread}`);
   const reader = document.createElement("canvas").getContext("2d");
   const baseColor = rgb(reader, "base", base);
-  const blobColors = colors.map((color) => rgb(reader, "colors", color));
+  const blobColors = colors.map((color, index) => rgb(reader, `colors[${index}]`, color));
 
   const gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true, premultipliedAlpha: true, antialias: false });
   if (!gl) throw new Error("WebGL2 is not available, and the backdrop is drawn with it");
