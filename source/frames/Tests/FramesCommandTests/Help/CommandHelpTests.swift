@@ -41,13 +41,13 @@ struct CommandHelpTests {
     @Test("a command without arguments or options has no list in its help")
     func writesHelpWithoutRows() {
         // Given
-        let sut = CommandHelp(ThemeCommand())
+        let sut = CommandHelp(BareCommand())
 
         // When
         let text = sut.text
 
         // Then
-        #expect(text == "frames theme\n\n\(ThemeCommand().summary)\n")
+        #expect(text == "frames bare\n\n\(BareCommand().summary)\n")
     }
 
     @Test(
@@ -115,4 +115,34 @@ struct CommandHelpTests {
     private func terms<Described: Command>(of command: Described) -> [String] {
         Described.Options.positionals.map(\.placeholder) + Described.Options.rules.map(\.name)
     }
+}
+
+// A command that takes no arguments or options.
+private struct BareCommand: Command {
+    // MARK: - Property
+    let name = "bare"
+    let synopsis = ""
+    let summary = "Does nothing."
+
+    // MARK: - Initializer
+    // MARK: - Lifecycle
+    func run(
+        _ options: BareOptions,
+        in context: CommandContext
+    ) throws { }
+
+    // MARK: - Public
+    // MARK: - Private
+}
+
+private struct BareOptions: CommandOptions {
+    // MARK: - Property
+    static let rules: [OptionRule] = []
+    static let positionals: [PositionalRule] = []
+
+    // MARK: - Initializer
+    init(_ arguments: ScannedArguments) throws { }
+
+    // MARK: - Public
+    // MARK: - Private
 }

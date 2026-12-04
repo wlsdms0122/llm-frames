@@ -1,3 +1,5 @@
+import { color as themed } from "../common/color.js";
+
 export const kind = "canvas";
 export const quality = { supersample: 2, blur: 5 };
 // The arguments that take a file, each with the extensions of a file that reads the files beside it.
@@ -38,12 +40,10 @@ async function animationOf(file) {
 // A Lottie animation drawn at its own frame from + t * fr * speed, between whole frames too. With `loop` the frame
 // runs round [ip, op) as lottie-web plays a loop; without, it is held at ip before the start and at op - 1 after the end.
 export default async function lottie({ canvas, args, lib }) {
-  const { file, fit, speed, from, loop, tint } = { ...defaults, ...args };
+  const { file, fit, speed, from, loop, tint: given } = { ...defaults, ...args };
   if (!(fit in FITS)) throw new Error(`fit: expected one of ${Object.keys(FITS).join(", ")}, found ${JSON.stringify(fit)}`);
   if (from !== null && !Number.isFinite(from)) throw new Error(`from: expected a Lottie frame number, found ${JSON.stringify(from)}`);
-  if (tint !== null && (typeof tint !== "string" || !CSS.supports("color", tint))) {
-    throw new Error(`tint: expected a colour, found ${JSON.stringify(tint)}`);
-  }
+  const tint = given === null ? null : themed(given, "tint");
   const data = await animationOf(file);
   const { fr, ip, op } = data;
   const start = from ?? ip;

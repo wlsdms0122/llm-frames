@@ -41,6 +41,7 @@ extension TimelineReport {
             JSONMember(key: "edit", value: output(entry.edit)),
             JSONMember(key: "drawn", value: output(entry.drawn)),
             JSONMember(key: "clip", value: output(entry.clip)),
+            JSONMember(key: "source", value: output(entry.source)),
             JSONMember(key: "sound", value: entry.sound.map(output) ?? .null),
             JSONMember(key: "speed", value: .number(entry.speed)),
             JSONMember(key: "timeRemap", value: .bool(entry.isTimeRemapped)),
@@ -77,6 +78,7 @@ extension TimelineReport {
             JSONMember(key: "visible", value: output(entry.visible)),
             JSONMember(key: "uncovered", value: .array(entry.uncovered.map(output))),
             JSONMember(key: "held", value: .array(entry.held.map(output))),
+            JSONMember(key: "source", value: output(entry.source)),
             JSONMember(key: "sound", value: entry.sound.map(output) ?? .null),
             JSONMember(key: "lane", value: entry.lane.map { .number(Double($0)) } ?? .null),
             JSONMember(key: "storyline", value: text(entry.storyline)),
@@ -181,6 +183,11 @@ extension TimelineReport {
 
     private func output(_ range: TimeRange) -> JSONValue {
         .array([.time(range.start), .time(range.end)])
+    }
+
+    // `[start, end]`, `end` `null` where it is the media's end, or `null` for an entry without media time.
+    private func output(_ source: TimelineSource?) -> JSONValue {
+        source.map { source in .array([.time(source.start), source.end.map(JSONValue.time) ?? .null]) } ?? .null
     }
 
     private func page(_ page: Int?) -> JSONValue {

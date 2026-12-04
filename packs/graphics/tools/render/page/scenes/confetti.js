@@ -1,4 +1,4 @@
-import { channels } from "../common/color.js";
+import { channels, color as themed } from "../common/color.js";
 import { clamp } from "../common/ease.js";
 import { between, seeded } from "../common/random.js";
 
@@ -29,12 +29,10 @@ const radians = (degrees) => (degrees * Math.PI) / 180;
 // Paper confetti thrown from a point, from the two bottom corners or from above, each piece on the closed-form
 // path of a body under gravity and air drag, so any time is drawn directly.
 export default async function confetti({ canvas, w, h, ss, duration, args }) {
-  const { mode, at, x, y, colors, size, power, gravity, spread, seed, fade } = { ...defaults, ...args };
+  const { mode, at, x, y, colors: given, size, power, gravity, spread, seed, fade } = { ...defaults, ...args };
   if (!(mode in COUNTS)) throw new Error(`mode: expected one of ${Object.keys(COUNTS).join(", ")}, found ${JSON.stringify(mode)}`);
-  if (!Array.isArray(colors) || colors.length === 0) throw new Error("colors: expected a list of at least one colour");
-  for (const color of colors) {
-    if (typeof color !== "string" || !CSS.supports("color", color)) throw new Error(`colors: ${JSON.stringify(color)} is not a colour`);
-  }
+  if (!Array.isArray(given) || given.length === 0) throw new Error("colors: expected a list of at least one colour");
+  const colors = given.map((value, index) => themed(value, `colors[${index}]`));
   const count = args.count ?? COUNTS[mode];
   if (!Number.isInteger(count) || count < 0) throw new Error(`count: expected a whole number of pieces, found ${JSON.stringify(count)}`);
   if (fade < 0) throw new Error(`fade: expected seconds from 0, found ${fade}`);

@@ -1,3 +1,4 @@
+import { color as themed } from "../common/color.js";
 import { clamp, curves } from "../common/ease.js";
 import { FONT } from "../common/text.js";
 
@@ -73,7 +74,9 @@ function node(tag, attributes = {}, parent = null) {
 
 // A bar or line chart that draws itself, its value labels counting up with it.
 export default async function chart({ root, w, h, args, lib }) {
-  const { type, data, at, dur, color, muted, highlight, unit, decimals, values, labels, text, radius, pad, max, font } = { ...defaults, ...args };
+  const settings = { ...defaults, ...args };
+  for (const key of ["color", "muted", "text"]) settings[key] = themed(settings[key], key);
+  const { type, data, at, dur, color, muted, highlight, unit, decimals, values, labels, text, radius, pad, max, font } = settings;
   if (!TYPES.includes(type)) throw new Error(`type: expected one of ${TYPES.join(", ")}, found ${JSON.stringify(type)}`);
   const series = points(data);
   const count = series.length;

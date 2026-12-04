@@ -1,4 +1,4 @@
-import { channels } from "../common/color.js";
+import { channels, color as themed } from "../common/color.js";
 import { backOutWith, clamp, ease } from "../common/ease.js";
 import { absolute, pairs, between, pathString, shapePath } from "../common/outline.js";
 import { FONT } from "../common/text.js";
@@ -25,11 +25,6 @@ const DRAWING = 0.6;
 const LEAST_POINTS = 96;
 const backOut = backOutWith(1.70158);
 
-function colour(name, value) {
-  if (typeof value !== "string" || !CSS.supports("color", value)) throw new Error(`${name}: ${JSON.stringify(value)} is not a colour`);
-  return value;
-}
-
 function entry(value, index, color) {
   const where = `icons[${index}]`;
   if (typeof value === "string") return { name: value, label: null, color };
@@ -40,7 +35,7 @@ function entry(value, index, color) {
     if (!["icon", "label", "color"].includes(key)) throw new Error(`${where}: unknown key ${JSON.stringify(key)}`);
   }
   if (value.label !== undefined && typeof value.label !== "string") throw new Error(`${where}.label: expected a string`);
-  return { name: value.icon, label: value.label ?? null, color: value.color === undefined ? color : colour(`${where}.color`, value.color) };
+  return { name: value.icon, label: value.label ?? null, color: value.color === undefined ? color : themed(value.color, `${where}.color`) };
 }
 
 // The lengths along `subpath` at which each of its commands ends, measured by the browser.
@@ -85,12 +80,12 @@ function sample(subpath, lengths, count, measure) {
 // Line icons that change one into the next: each is drawn as a stroke over a round badge, with a caption under it,
 // and each change turns the strokes of one icon into those of the next.
 export default async function morph({ canvas, w, h, ss, args, icon }) {
-  const { icons, at, hold, morph: span, size, color, stroke, label, font, draw } = { ...defaults, ...args };
-  const badge = args.badge ?? BADGE;
+  const { icons, at, hold, morph: span, size, stroke, font, draw } = { ...defaults, ...args };
+  const given = args.badge ?? BADGE;
   if (!Array.isArray(icons) || icons.length === 0) throw new Error("icons: expected a list of at least one icon");
-  if (badge !== false) colour("badge", badge);
-  colour("color", color);
-  colour("label", label);
+  const badge = given === false ? false : themed(given, "badge");
+  const color = themed(args.color ?? defaults.color, "color");
+  const label = themed(args.label ?? defaults.label, "label");
   if (!(span > 0)) throw new Error(`morph: expected seconds above 0, found ${span}`);
   if (!(hold >= 0)) throw new Error(`hold: expected seconds from 0, found ${hold}`);
   if (!(size > 0)) throw new Error(`size: expected a share of the frame above 0, found ${size}`);

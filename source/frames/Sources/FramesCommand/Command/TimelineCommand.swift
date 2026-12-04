@@ -14,7 +14,8 @@ struct TimelineCommand: Command {
     let synopsis = "<document.json> [--at <t>] [--nested <place>] [--args <args.json>] [--json]"
     let summary = "Resolves without rendering and prints the plan of time: every clip's kind and media, every "
         + "storyline clip's edit, drawn and clip ranges, speed and incoming transition, and every other clip's "
-        + "visible range, lane, animation, place and parent. With --at it also gives each clip's clip time and "
+        + "visible range, lane, animation, place and parent, and every clip with timed media its source, the media "
+        + "times it plays. With --at it also gives each clip's clip time and "
         + "media time there, and where its box and its masks lie in output pixels. With --nested it reports the "
         + "sequence nested at a place on its own clock. It writes no file."
 

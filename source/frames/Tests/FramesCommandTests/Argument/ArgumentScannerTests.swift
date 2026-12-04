@@ -94,11 +94,11 @@ struct ArgumentScannerTests {
     @Test("a command that takes no options says so when it is given one")
     func stopsOnOptionOfCommandWithoutOptions() {
         // Given
-        let sut = ArgumentScanner(command: "theme", rules: ThemeOptions.rules, positionals: ThemeOptions.positionals)
+        let sut = ArgumentScanner(command: "packs", rules: PacksOptions.rules, positionals: PacksOptions.positionals)
 
         // When, Then
         let error = #expect(throws: CommandError.self) { try sut.scan(["--json"]) }
-        #expect(error?.description == #"theme: unknown option "--json". It takes no options"#)
+        #expect(error?.description == #"packs: unknown option "--json". It takes no options"#)
     }
 
     // MARK: - Private

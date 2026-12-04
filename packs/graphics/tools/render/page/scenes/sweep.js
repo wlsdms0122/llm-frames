@@ -1,3 +1,4 @@
+import { color as themed } from "../common/color.js";
 import { clamp, curves, ease } from "../common/ease.js";
 
 export const kind = "canvas";
@@ -18,11 +19,12 @@ const KINDS = ["bars", "circle", "stripes", "split"];
 // A wipe that covers the whole picture at the middle of its duration: each colour is a layer that comes in, the back
 // one first, and goes out the other side, the back one last.
 export default async function sweep({ canvas, w, h, ss, fps, frames, duration, args }) {
-  const { kind: shape, colors, dir, angle, x, y, ease: curve } = { ...defaults, ...args };
+  const { kind: shape, colors: given, dir, angle, x, y, ease: curve } = { ...defaults, ...args };
   if (!KINDS.includes(shape)) throw new Error(`kind: expected one of ${KINDS.join(", ")}, found ${JSON.stringify(shape)}`);
   if (!(curve in curves)) throw new Error(`ease: no curve is named ${JSON.stringify(curve)}`);
   if (dir !== "left" && dir !== "right") throw new Error(`dir: expected left or right, found ${JSON.stringify(dir)}`);
-  if (!Array.isArray(colors) || colors.length === 0) throw new Error("colors: expected a list of at least one colour");
+  if (!Array.isArray(given) || given.length === 0) throw new Error("colors: expected a list of at least one colour");
+  const colors = given.map((value, index) => themed(value, `colors[${index}]`));
   const count = args.count ?? (shape === "stripes" ? 9 : 5);
   const direction = dir === "right" ? 1 : -1;
   const layers = colors.length;

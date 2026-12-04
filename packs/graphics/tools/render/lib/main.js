@@ -6,7 +6,8 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { sampleTimes } from "../page/common/sampling.js";
 import { launch } from "./chrome.js";
-import { TOOL, collect, plan, sceneNames } from "./requests.js";
+import { sequenceFacts } from "./frames.js";
+import { TOOL, collect, completed, plan, sceneNames } from "./requests.js";
 import { serve } from "./server.js";
 import { Stop, quoted } from "./stop.js";
 
@@ -20,7 +21,8 @@ const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const CACHE = join(homedir(), "Library", "Caches", "frames-graphics");
 const PAGES = 4;
 const FRAMES_PER_PAGE = 20;
-// The options of frames written before a tool's name, which frames passes on to it.
+// The options of frames written before a tool's name, which frames passes on to the tool and the tool to each frames
+// command it runs.
 const GLOBAL_OPTIONS = ["--theme", "--decoder", "--renderer", "--mixer", "--encoder", "--shaper", "--memory"];
 
 // A scene module imports the shared helpers as `graphics/<file>`, here as in the page's import map.
@@ -31,7 +33,7 @@ registerHooks({
   },
 });
 
-const usage = (scenes) => `frames ${TOOL} [--cache <dir>] [--chrome <path>] [--pages <n>] <document.json | ->
+const usage = (scenes) => `frames ${TOOL} [--cache <dir>] [--chrome <path>] [--pages <n>] [--args <args.json>] <document.json | ->
 
 Prints the document with every request for ${TOOL}, standing where media does, replaced by the image sequence
 it draws:
@@ -40,28 +42,36 @@ it draws:
 
   scene       the scene to draw: ${scenes.join(", ")}
               or the absolute path of a scene module, a .js file (README.md)
-  duration    the seconds the scene lasts, above 0
+  duration    the seconds the scene lasts, above 0. Default: the end of the media range its clip plays, where
+              that range does not run to the media's own end
   size        the picture's [width, height] in pixels. Default: the format size of the sequence the request is in
   fps         the frames a second it is drawn at. Default: the format fps of the sequence the request is in
   args        the scene's arguments, each with its default (README.md)
   quality     {supersample, blur, shutter, draft}. Default: the scene's
 
-A request for any other tool is left as written.
+Colour arguments take the name of a colour of the theme the request's sequence resolves with, or CSS, and a scene
+that takes "font" is given the theme's font where args give none. A request for any other tool is left as written.
+The theme and the clip's range are asked of the frames in FRAMES_EXECUTABLE, with the global options written before
+the tool's name and --args.
 
   <document.json | ->  The document, as an absolute path, or - for standard input.
   --cache <dir>        Where drawn sequences are kept and found again. Default: ~/Library/Caches/frames-graphics
   --chrome <path>      The Chrome executable that draws. Default: ${CHROME}
   --pages <n>          The pages that draw one request at once, each over its own run of frames. Default: ${PAGES}
+  --args <args.json>   The arguments of a template document, as an absolute path, which frames reads its theme and
+                       its clips' ranges with.
   --help               Prints this help.`;
 
 function parse(argv) {
-  const options = { cache: CACHE, chrome: CHROME, pages: PAGES, document: null };
+  const options = { cache: CACHE, chrome: CHROME, pages: PAGES, document: null, args: null, globals: [] };
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index];
     if (argument === "--help" || argument === "-h") return null;
     if (GLOBAL_OPTIONS.includes(argument)) {
-      index++;
-    } else if (["--cache", "--chrome", "--pages"].includes(argument)) {
+      const value = argv[++index];
+      if (value === undefined) throw new Stop(`${argument} needs a value`);
+      options.globals.push(argument, value);
+    } else if (["--cache", "--chrome", "--pages", "--args"].includes(argument)) {
       const value = argv[++index];
       if (value === undefined) throw new Stop(`${argument} needs a value`);
       if (argument === "--pages") {
@@ -143,6 +153,7 @@ function html(plan) {
     supersample: plan.supersample,
     encoding: plan.encoding,
     args: plan.args,
+    colors: plan.colors,
   };
   const imports = {
     three: "/v/three/build/three.module.js",
@@ -256,8 +267,10 @@ export async function main(argv) {
     if (found.length) {
       const code = await codeHash();
       const mounts = [];
-      const plans = [];
-      for (const request of found) plans.push(await plan(request, { scenes: SCENES, code, mounts }));
+      const checked = [];
+      for (const request of found) checked.push(await plan(request, { scenes: SCENES, mounts }));
+      const facts = await sequenceFacts(document, found, checked, options.globals, options.args);
+      const plans = checked.map((each, index) => completed(each, facts[index], code));
       context = { browser: null, server: await serve({ page: PAGE, vendor: VENDOR, mounts }) };
       for (const [index, each] of plans.entries()) {
         const directory = await draw(each, context, options);

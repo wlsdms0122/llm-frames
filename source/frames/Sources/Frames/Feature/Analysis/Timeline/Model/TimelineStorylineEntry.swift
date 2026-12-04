@@ -13,9 +13,10 @@
 // sequence time, `space` where its `position` and `cornerPin` are written, output pixels, and `ownSpace` where its
 // `crop` and `mask` are. `motion` is where a motion on it lies, nil where it has no video or image sequence of its own,
 // where it has a corner pin, and in a resolved document, which holds every motion as resolve pinned it. `clip` is
-// `[in, out)` on its clip time, `sound` the range its sound plays over, its split applied, or nil where it plays no
-// sound, and `isTimeRemapped` whether its media time comes from `timeRemap`, when its speed is 1. `time` is what its
-// time map gives at the time the report is asked at, nil for a report asked at none.
+// `[in, out)` on its clip time, `source` the media times its time map asks for over its edit range, nil for a solid and
+// a still, `sound` the range its sound plays over, its split applied, or nil where it plays no sound, and
+// `isTimeRemapped` whether its media time comes from `timeRemap`, when its speed is 1. `time` is what its time map
+// gives at the time the report is asked at, nil for a report asked at none.
 struct TimelineStorylineEntry: Equatable, Sendable {
     // MARK: - Property
     let place: String
@@ -32,6 +33,7 @@ struct TimelineStorylineEntry: Equatable, Sendable {
     let edit: TimeRange
     let drawn: TimeRange
     let clip: TimeRange
+    let source: TimelineSource?
     let sound: TimeRange?
     let speed: Double
     let isTimeRemapped: Bool
@@ -55,6 +57,7 @@ struct TimelineStorylineEntry: Equatable, Sendable {
         edit: TimeRange,
         drawn: TimeRange,
         clip: TimeRange,
+        source: TimelineSource?,
         sound: TimeRange?,
         speed: Double,
         isTimeRemapped: Bool,
@@ -76,6 +79,7 @@ struct TimelineStorylineEntry: Equatable, Sendable {
         self.edit = edit
         self.drawn = drawn
         self.clip = clip
+        self.source = source
         self.sound = sound
         self.speed = speed
         self.isTimeRemapped = isTimeRemapped

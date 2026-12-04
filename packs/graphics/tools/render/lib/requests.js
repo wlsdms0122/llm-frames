@@ -197,16 +197,17 @@ async function located(args, files, mounts, stamps, where) {
   return served;
 }
 
-// What one request draws: its scene and the URL the page imports it from, picture, frames, quality and arguments, the
-// directories its scene module and files are served from, and the cache key all of them and `code` make.
-export async function plan({ request, sequence, where }, { scenes, code, mounts }) {
+// What one request draws, checked: its scene and the URL the page imports it from, picture, quality and arguments, and
+// the directories its scene module and files are served from. Its `frames` are counted where it gives `duration`, and
+// are null where it does not.
+export async function plan({ request, sequence, where }, { scenes, mounts }) {
   for (const key of Object.keys(request)) {
     if (!KEYS.includes(key)) throw new Stop(`${where}: unknown key ${quoted(key)}. Allowed: ${KEYS.join(", ")}`);
   }
   if (!("scene" in request)) throw new Stop(`${where}: a request needs "scene"`);
   const stamps = [];
   const { module, url } = await scene(request.scene, { scenes, mounts, stamps }, where);
-  if (!isNumber(request.duration) || request.duration <= 0) {
+  if ("duration" in request && (!isNumber(request.duration) || request.duration <= 0)) {
     throw new Stop(`${where}.duration: expected seconds above 0, found ${quoted(request.duration)}`);
   }
   const [width, height] = size(request, sequence, where);
@@ -214,11 +215,6 @@ export async function plan({ request, sequence, where }, { scenes, code, mounts 
   const args = checkedArguments(request.args, module.defaults, where);
   const settings = quality(request, module.quality, where);
   const pageArgs = await located(args, module.files ?? {}, mounts, stamps, where);
-  const frames = frameCount(request.duration, rate);
-  const key = createHash("sha256")
-    .update(JSON.stringify({ code, scene: request.scene, size: [width, height], fps: rate, frames, args, quality: settings, stamps }))
-    .digest("hex")
-    .slice(0, 16);
   return {
     where,
     scene: request.scene,
@@ -228,10 +224,33 @@ export async function plan({ request, sequence, where }, { scenes, code, mounts 
     width,
     height,
     fps: rate,
-    frames,
-    duration: frames / rate,
-    args: pageArgs,
+    frames: "duration" in request ? frameCount(request.duration, rate) : null,
+    args,
+    pageArgs,
+    takesFont: "font" in module.defaults && !("font" in args),
+    stamps,
     ...settings,
+  };
+}
+
+// `plan` completed with what frames reports of the request: the theme of its sequence, `{colors, font}` with `font` a
+// CSS font-family list, which the page reads and which is the scene's `font` where it takes one and the request gives
+// none, and where the request gives no `duration`, the seconds its clip plays. The cache key is made of all of it and
+// `code`.
+export function completed(plan, { theme, duration }, code) {
+  const frames = plan.frames ?? frameCount(duration, plan.fps);
+  const { args, pageArgs, takesFont, stamps, ...drawn } = plan;
+  const { scene, width, height, fps, supersample, blur, shutter } = plan;
+  const key = createHash("sha256")
+    .update(JSON.stringify({ code, scene, size: [width, height], fps, frames, args, quality: { supersample, blur, shutter }, stamps, theme }))
+    .digest("hex")
+    .slice(0, 16);
+  return {
+    ...drawn,
+    frames,
+    duration: frames / plan.fps,
+    args: takesFont ? { ...pageArgs, font: theme.font } : pageArgs,
+    colors: theme.colors,
     key,
   };
 }

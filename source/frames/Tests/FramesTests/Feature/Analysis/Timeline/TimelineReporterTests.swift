@@ -76,12 +76,12 @@ struct TimelineReporterTests {
         // Then
         let expected = #"""
             {"timeline": "\#(FramesVersion.current)", "duration": 4, "storyline": [\#
-            {"place": "storyline[0]#intro", "id": "intro", "kind": "video", "media": "/abs/short.mp4", "page": null, "edit": [0, 2], "drawn": [0, 2.5], "clip": [1, 3], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": 0, "clock": {"clip": "storyline[0]#intro", "origin": -1, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[0]#intro"}, "motion": {"clip": "storyline[0]#intro", "first": 1, "last": 3}}, \#
-            {"place": "storyline[1]", "id": null, "kind": "solid", "media": null, "page": null, "edit": [2, 4], "drawn": [1.5, 4], "clip": [0, 2], "sound": null, "speed": 1, "timeRemap": false, "transition": {"preset": "frames/flash", "seconds": 1}, "fps": null, "instant": 2, "clock": {"clip": "storyline[1]", "origin": 2, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "output", "clip": null}, "motion": null}], \#
+            {"place": "storyline[0]#intro", "id": "intro", "kind": "video", "media": "/abs/short.mp4", "page": null, "edit": [0, 2], "drawn": [0, 2.5], "clip": [1, 3], "source": [1, 3], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": 0, "clock": {"clip": "storyline[0]#intro", "origin": -1, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[0]#intro"}, "motion": {"clip": "storyline[0]#intro", "first": 1, "last": 3}}, \#
+            {"place": "storyline[1]", "id": null, "kind": "solid", "media": null, "page": null, "edit": [2, 4], "drawn": [1.5, 4], "clip": [0, 2], "source": null, "sound": null, "speed": 1, "timeRemap": false, "transition": {"preset": "frames/flash", "seconds": 1}, "fps": null, "instant": 2, "clock": {"clip": "storyline[1]", "origin": 2, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "output", "clip": null}, "motion": null}], \#
             "clips": [\#
-            {"place": "storyline[0]#intro.connected[0]", "id": null, "kind": "rect", "media": null, "page": null, "visible": [0, 2], "uncovered": [], "held": [], "sound": null, "lane": 1, "storyline": "storyline[0]#intro", "parent": "storyline[0]#intro", "animation": {"entrance": {"preset": "frames/pulse", "seconds": 0.25}, "loop": {"preset": "frames/pulse", "period": 1}, "exit": {"preset": "frames/pulse", "seconds": 0.25}, "by": null, "stagger": null, "order": null}, "fps": null, "instant": 0, "clock": {"clip": "storyline[0]#intro", "origin": -1, "speed": 1}, "space": {"kind": "media", "clip": "storyline[0]#intro"}, "ownSpace": {"kind": "media", "clip": "storyline[0]#intro"}, "motion": {"clip": "storyline[0]#intro", "first": 1, "last": 3}}, \#
-            {"place": "clips[0]", "id": null, "kind": "title", "media": null, "page": null, "visible": [0, 4], "uncovered": [], "held": [], "sound": null, "lane": 2, "storyline": null, "parent": null, "animation": {"entrance": {"preset": "frames/pop", "seconds": 0.25}, "loop": null, "exit": null, "by": "word", "stagger": 0.12, "order": "forward"}, "fps": null, "instant": 0, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "text", "clip": "clips[0]"}, "motion": null}, \#
-            {"place": "clips[1]", "id": null, "kind": "audio", "media": "/abs/ding.wav", "page": null, "visible": [1, 2.5], "uncovered": [], "held": [], "sound": null, "lane": null, "storyline": null, "parent": null, "animation": null, "fps": null, "instant": 1, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": null, "ownSpace": null, "motion": null}]}
+            {"place": "storyline[0]#intro.connected[0]", "id": null, "kind": "rect", "media": null, "page": null, "visible": [0, 2], "uncovered": [], "held": [], "source": null, "sound": null, "lane": 1, "storyline": "storyline[0]#intro", "parent": "storyline[0]#intro", "animation": {"entrance": {"preset": "frames/pulse", "seconds": 0.25}, "loop": {"preset": "frames/pulse", "period": 1}, "exit": {"preset": "frames/pulse", "seconds": 0.25}, "by": null, "stagger": null, "order": null}, "fps": null, "instant": 0, "clock": {"clip": "storyline[0]#intro", "origin": -1, "speed": 1}, "space": {"kind": "media", "clip": "storyline[0]#intro"}, "ownSpace": {"kind": "media", "clip": "storyline[0]#intro"}, "motion": {"clip": "storyline[0]#intro", "first": 1, "last": 3}}, \#
+            {"place": "clips[0]", "id": null, "kind": "title", "media": null, "page": null, "visible": [0, 4], "uncovered": [], "held": [], "source": null, "sound": null, "lane": 2, "storyline": null, "parent": null, "animation": {"entrance": {"preset": "frames/pop", "seconds": 0.25}, "loop": null, "exit": null, "by": "word", "stagger": 0.12, "order": "forward"}, "fps": null, "instant": 0, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "text", "clip": "clips[0]"}, "motion": null}, \#
+            {"place": "clips[1]", "id": null, "kind": "audio", "media": "/abs/ding.wav", "page": null, "visible": [1, 2.5], "uncovered": [], "held": [], "source": [0, null], "sound": null, "lane": null, "storyline": null, "parent": null, "animation": null, "fps": null, "instant": 1, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": null, "ownSpace": null, "motion": null}]}
             """#
         #expect(report.machineOutput.written == expected)
     }
@@ -97,14 +97,14 @@ struct TimelineReporterTests {
         // Then
         let expected = #"""
             {"timeline": "\#(FramesVersion.current)", "duration": 4, "storyline": [\#
-            {"place": "storyline[0]#intro", "id": "intro", "kind": "video", "media": "/abs/short.mp4", "page": null, "edit": [0, 2], "drawn": [0, 2.5], "clip": [1, 3], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": null, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[0]#intro"}, "motion": null}, \#
-            {"place": "storyline[1]", "id": null, "kind": "solid", "media": null, "page": null, "edit": [2, 4], "drawn": [1.5, 4], "clip": [0, 2], "sound": null, "speed": 1, "timeRemap": false, "transition": {"preset": null, "seconds": 1}, "fps": null, "instant": null, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "output", "clip": null}, "motion": null}], \#
+            {"place": "storyline[0]#intro", "id": "intro", "kind": "video", "media": "/abs/short.mp4", "page": null, "edit": [0, 2], "drawn": [0, 2.5], "clip": [1, 3], "source": [1, 3], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": null, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[0]#intro"}, "motion": null}, \#
+            {"place": "storyline[1]", "id": null, "kind": "solid", "media": null, "page": null, "edit": [2, 4], "drawn": [1.5, 4], "clip": [0, 2], "source": null, "sound": null, "speed": 1, "timeRemap": false, "transition": {"preset": null, "seconds": 1}, "fps": null, "instant": null, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "output", "clip": null}, "motion": null}], \#
             "clips": [\#
-            {"place": "storyline[0]#intro.connected[0]", "id": null, "kind": "rect", "media": null, "page": null, "visible": [0, 2], "uncovered": [], "held": [], "sound": null, "lane": 1, "storyline": "storyline[0]#intro", "parent": "storyline[0]#intro", "animation": {"entrance": {"preset": null, "seconds": 0.25}, "loop": {"preset": null, "period": 1}, "exit": {"preset": null, "seconds": 0.25}, "by": null, "stagger": null, "order": null}, "fps": null, "instant": null, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": {"kind": "media", "clip": "storyline[0]#intro"}, "ownSpace": {"kind": "media", "clip": "storyline[0]#intro"}, "motion": null}, \#
-            {"place": "clips[0]", "id": null, "kind": "title", "media": null, "page": null, "visible": [0, 4], "uncovered": [], "held": [], "sound": null, "lane": 2, "storyline": null, "parent": null, "animation": {"entrance": {"preset": null, "seconds": 0.25}, "loop": null, "exit": null, "by": "word", "stagger": 0.12, "order": "forward"}, "fps": null, "instant": null, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "text", "clip": "clips[0]"}, "motion": null}]}
+            {"place": "storyline[0]#intro.connected[0]", "id": null, "kind": "rect", "media": null, "page": null, "visible": [0, 2], "uncovered": [], "held": [], "source": null, "sound": null, "lane": 1, "storyline": "storyline[0]#intro", "parent": "storyline[0]#intro", "animation": {"entrance": {"preset": null, "seconds": 0.25}, "loop": {"preset": null, "period": 1}, "exit": {"preset": null, "seconds": 0.25}, "by": null, "stagger": null, "order": null}, "fps": null, "instant": null, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": {"kind": "media", "clip": "storyline[0]#intro"}, "ownSpace": {"kind": "media", "clip": "storyline[0]#intro"}, "motion": null}, \#
+            {"place": "clips[0]", "id": null, "kind": "title", "media": null, "page": null, "visible": [0, 4], "uncovered": [], "held": [], "source": null, "sound": null, "lane": 2, "storyline": null, "parent": null, "animation": {"entrance": {"preset": null, "seconds": 0.25}, "loop": null, "exit": null, "by": "word", "stagger": 0.12, "order": "forward"}, "fps": null, "instant": null, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "text", "clip": "clips[0]"}, "motion": null}]}
             """#
         #expect(report.machineOutput.written == expected)
-        #expect(report.text.split(separator: "\n").last == "clips[0]  title  -  visible [0, 4)  sound -  lane 2  parent -  animation 0.25s / - / -")
+        #expect(report.text.split(separator: "\n").last == "clips[0]  title  -  visible [0, 4)  source -  sound -  lane 2  parent -  animation 0.25s / - / -")
     }
 
     @Test("a title's `order` is written beside `by` and `stagger`, from the document and from its resolved document alike")
@@ -157,7 +157,7 @@ struct TimelineReporterTests {
         #expect(report.text.contains("/abs/deck.pdf page 3"))
     }
 
-    @Test("a resolved compound clip reports its nested sequence, with places continued")
+    @Test("a resolved compound clip reports its nested sequence, with places continued, and the source it pins")
     func nestsResolvedCompoundTimeline() throws {
         // Given
         let value = try Fixture.json(##"""
@@ -170,9 +170,12 @@ struct TimelineReporterTests {
 
         // When
         let report = sut.report(of: resolved)
+        let planned = try sut.report(of: value)
 
         // Then
-        #expect(withoutClocks(report.machineOutput) == withoutClocks(try sut.report(of: value).machineOutput))
+        #expect(withoutClocks(report.machineOutput, dropping: ["source"]) == withoutClocks(planned.machineOutput, dropping: ["source"]))
+        #expect(report.storyline.map(\.source) == [TimelineSource(start: 0, end: 2)])
+        #expect(planned.storyline.map(\.source) == [TimelineSource(start: 0, end: nil)])
     }
 
     @Test("times and lengths are written to the nearest microsecond, in their shortest form, in both outputs")
@@ -301,12 +304,12 @@ struct TimelineReporterTests {
         // Then
         let expected = #"""
             {"timeline": "\#(FramesVersion.current)", "duration": 3, "storyline": [\#
-            {"place": "storyline[0]", "id": null, "kind": "compound", "media": null, "page": null, "edit": [0, 2], "drawn": [0, 2], "clip": [0, 2], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": 0, "clock": {"clip": "storyline[0]", "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[0]"}, "motion": null, "nested": \#
+            {"place": "storyline[0]", "id": null, "kind": "compound", "media": null, "page": null, "edit": [0, 2], "drawn": [0, 2], "clip": [0, 2], "source": [0, null], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": 0, "clock": {"clip": "storyline[0]", "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[0]"}, "motion": null, "nested": \#
             {"timeline": "\#(FramesVersion.current)", "duration": 2, "storyline": [\#
-            {"place": "storyline[0].media.storyline[0]", "id": null, "kind": "video", "media": "\#(leak)", "page": null, "edit": [0, 2], "drawn": [0, 2], "clip": [0, 2], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": 0, "clock": {"clip": "storyline[0].media.storyline[0]", "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[0].media.storyline[0]"}, "motion": {"clip": "storyline[0].media.storyline[0]", "first": 0, "last": 2}}], "clips": []}}, \#
-            {"place": "storyline[1]", "id": null, "kind": "compound", "media": null, "page": null, "edit": [2, 3], "drawn": [2, 3], "clip": [0, 1], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": 2, "clock": {"clip": "storyline[1]", "origin": 2, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[1]"}, "motion": null, "nested": \#
+            {"place": "storyline[0].media.storyline[0]", "id": null, "kind": "video", "media": "\#(leak)", "page": null, "edit": [0, 2], "drawn": [0, 2], "clip": [0, 2], "source": [0, null], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": 0, "clock": {"clip": "storyline[0].media.storyline[0]", "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[0].media.storyline[0]"}, "motion": {"clip": "storyline[0].media.storyline[0]", "first": 0, "last": 2}}], "clips": []}}, \#
+            {"place": "storyline[1]", "id": null, "kind": "compound", "media": null, "page": null, "edit": [2, 3], "drawn": [2, 3], "clip": [0, 1], "source": [0, null], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": 2, "clock": {"clip": "storyline[1]", "origin": 2, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[1]"}, "motion": null, "nested": \#
             {"timeline": "\#(FramesVersion.current)", "duration": 1, "storyline": [\#
-            {"place": "storyline[1].media.storyline[0]", "id": null, "kind": "video", "media": "\#(leak)", "page": null, "edit": [0, 1], "drawn": [0, 1], "clip": [0, 1], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": 0, "clock": {"clip": "storyline[1].media.storyline[0]", "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[1].media.storyline[0]"}, "motion": {"clip": "storyline[1].media.storyline[0]", "first": 0, "last": 1}}], "clips": []}}], \#
+            {"place": "storyline[1].media.storyline[0]", "id": null, "kind": "video", "media": "\#(leak)", "page": null, "edit": [0, 1], "drawn": [0, 1], "clip": [0, 1], "source": [0, 1], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": 0, "clock": {"clip": "storyline[1].media.storyline[0]", "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[1].media.storyline[0]"}, "motion": {"clip": "storyline[1].media.storyline[0]", "first": 0, "last": 1}}], "clips": []}}], \#
             "clips": []}
             """#
         #expect(report.machineOutput.written == expected)
@@ -420,11 +423,11 @@ struct TimelineReporterTests {
         // Then
         #expect(report.text.split(separator: "\n") == [
             "duration 4",
-            "storyline[0]#intro  video  /abs/short.mp4  edit [0, 2)  drawn [0, 2.5)  clip [1, 3)  sound -  speed 1  transition none",
-            "storyline[1]  solid  -  edit [2, 4)  drawn [1.5, 4)  clip [0, 2)  sound -  speed 1  transition frames/flash 1",
-            "storyline[0]#intro.connected[0]  rect  -  visible [0, 2)  sound -  lane 1  parent storyline[0]#intro  animation frames/pulse / frames/pulse / frames/pulse",
-            "clips[0]  title  -  visible [0, 4)  sound -  lane 2  parent -  animation frames/pop / - / -",
-            "clips[1]  audio  /abs/ding.wav  visible [1, 2.5)  sound -  lane -  parent -  animation none"
+            "storyline[0]#intro  video  /abs/short.mp4  edit [0, 2)  drawn [0, 2.5)  clip [1, 3)  source [1, 3]  sound -  speed 1  transition none",
+            "storyline[1]  solid  -  edit [2, 4)  drawn [1.5, 4)  clip [0, 2)  source -  sound -  speed 1  transition frames/flash 1",
+            "storyline[0]#intro.connected[0]  rect  -  visible [0, 2)  source -  sound -  lane 1  parent storyline[0]#intro  animation frames/pulse / frames/pulse / frames/pulse",
+            "clips[0]  title  -  visible [0, 4)  source -  sound -  lane 2  parent -  animation frames/pop / - / -",
+            "clips[1]  audio  /abs/ding.wav  visible [1, 2.5)  source [0, media end]  sound -  lane -  parent -  animation none"
         ])
     }
 
@@ -453,7 +456,7 @@ struct TimelineReporterTests {
         let clips = report.machineOutput.objectValue?["clips"]?.arrayValue?.compactMap(\.objectValue) ?? []
         #expect(storyline.map { $0["sound"] } == [range(0, 5), range(4, 8), .null])
         #expect(clips.map { $0["sound"] } == [range(0, 3), .null, .null, .null])
-        #expect(report.text.split(separator: "\n")[1].contains("  clip [0, 4)  sound [0, 5)  "))
+        #expect(report.text.split(separator: "\n")[1].contains("  clip [0, 4)  source [0, 4]  sound [0, 5)  "))
         #expect(sut.report(of: resolved).storyline.map(\.sound) == report.storyline.map(\.sound))
         #expect(sut.report(of: resolved).clips.map(\.sound) == [TimeRange(start: 0, end: 3), nil])
     }
@@ -476,7 +479,7 @@ struct TimelineReporterTests {
         #expect(entries.map { $0["storyline"] } == [.string("storyline[0]"), .string("storyline[0]")])
         #expect(entries.map { $0["parent"] } == [.null, .string("storyline[0].connected[0]#box")])
         #expect(report.text.split(separator: "\n").last
-            == "storyline[0].connected[1]  title  -  visible [0, 1)  sound -  lane 3  parent storyline[0].connected[0]#box  animation none")
+            == "storyline[0].connected[1]  title  -  visible [0, 1)  source -  sound -  lane 3  parent storyline[0].connected[0]#box  animation none")
     }
 
     @Test("a time-remapped storyline clip reports that it is remapped in place of its speed, and timeRemap true")
@@ -511,10 +514,10 @@ struct TimelineReporterTests {
         // Then
         let expected = #"""
             {"timeline": "\#(FramesVersion.current)", "duration": 2, "storyline": [\#
-            {"place": "storyline[0]#footage", "id": "footage", "kind": "video", "media": "/abs/footage.mp4", "page": null, "edit": [0, 2], "drawn": [0, 2], "clip": [1, 3], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": 0, "clock": {"clip": "storyline[0]#footage", "origin": -1, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[0]#footage"}, "motion": {"clip": "storyline[0]#footage", "first": 1, "last": 3}}], \#
+            {"place": "storyline[0]#footage", "id": "footage", "kind": "video", "media": "/abs/footage.mp4", "page": null, "edit": [0, 2], "drawn": [0, 2], "clip": [1, 3], "source": [1, 3], "sound": null, "speed": 1, "timeRemap": false, "transition": null, "fps": null, "instant": 0, "clock": {"clip": "storyline[0]#footage", "origin": -1, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "media", "clip": "storyline[0]#footage"}, "motion": {"clip": "storyline[0]#footage", "first": 1, "last": 3}}], \#
             "clips": [\#
-            {"place": "storyline[0]#footage.connected[0]", "id": null, "kind": "rect", "media": null, "page": null, "visible": [0.5, 1], "uncovered": [], "held": [], "sound": null, "lane": 1, "storyline": "storyline[0]#footage", "parent": "storyline[0]#footage", "animation": null, "fps": null, "instant": 0.5, "clock": {"clip": "storyline[0]#footage", "origin": -1, "speed": 1}, "space": {"kind": "media", "clip": "storyline[0]#footage"}, "ownSpace": {"kind": "media", "clip": "storyline[0]#footage"}, "motion": {"clip": "storyline[0]#footage", "first": 1, "last": 3}}, \#
-            {"place": "clips[0]", "id": null, "kind": "title", "media": null, "page": null, "visible": [0, 2], "uncovered": [], "held": [], "sound": null, "lane": 1, "storyline": null, "parent": null, "animation": null, "fps": null, "instant": 0, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "text", "clip": "clips[0]"}, "motion": null}]}
+            {"place": "storyline[0]#footage.connected[0]", "id": null, "kind": "rect", "media": null, "page": null, "visible": [0.5, 1], "uncovered": [], "held": [], "source": null, "sound": null, "lane": 1, "storyline": "storyline[0]#footage", "parent": "storyline[0]#footage", "animation": null, "fps": null, "instant": 0.5, "clock": {"clip": "storyline[0]#footage", "origin": -1, "speed": 1}, "space": {"kind": "media", "clip": "storyline[0]#footage"}, "ownSpace": {"kind": "media", "clip": "storyline[0]#footage"}, "motion": {"clip": "storyline[0]#footage", "first": 1, "last": 3}}, \#
+            {"place": "clips[0]", "id": null, "kind": "title", "media": null, "page": null, "visible": [0, 2], "uncovered": [], "held": [], "source": null, "sound": null, "lane": 1, "storyline": null, "parent": null, "animation": null, "fps": null, "instant": 0, "clock": {"clip": null, "origin": 0, "speed": 1}, "space": {"kind": "output", "clip": null}, "ownSpace": {"kind": "text", "clip": "clips[0]"}, "motion": null}]}
             """#
         #expect(report.machineOutput.written == expected)
     }
@@ -559,7 +562,7 @@ struct TimelineReporterTests {
             #expect(carrier["held"]?.written == "[]")
             #expect(box["visible"]?.written == "[0.7, 1.8]")
             #expect(box["held"]?.written == "[[0.7, 0.9], [1.6, 1.8]]")
-            #expect(report.text.contains("  visible [0.7, 1.8)  held [0.7, 0.9) [1.6, 1.8)  sound -  "))
+            #expect(report.text.contains("  visible [0.7, 1.8)  held [0.7, 0.9) [1.6, 1.8)  source -  sound -  "))
         }
     }
 
@@ -601,8 +604,8 @@ struct TimelineReporterTests {
         // Then
         for report in [planned, read] {
             #expect(report.clips.map(\.held) == [[], [TimeRange(start: 2, end: 3)]])
-            #expect(report.text.contains("clips[0]#plain  title  -  visible [0, 3)  sound -  "))
-            #expect(report.text.contains("clips[1]#label  title  -  visible [1, 3)  held [2, 3)  sound -  "))
+            #expect(report.text.contains("clips[0]#plain  title  -  visible [0, 3)  source -  sound -  "))
+            #expect(report.text.contains("clips[1]#label  title  -  visible [1, 3)  held [2, 3)  source -  sound -  "))
         }
     }
 
@@ -670,7 +673,7 @@ struct TimelineReporterTests {
         #expect(report.text.split(separator: "\n").prefix(3) == [
             "duration 4",
             "at 1",
-            "storyline[0]#intro  video  /abs/short.mp4  edit [0, 2)  drawn [0, 2.5)  clip [1, 3)  sound -  speed 1  transition none  clip time 2  media time 2  box [0, 0, 1080, 1920] on [[0, 0], [1080, 0], [1080, 1920], [0, 1920]]  masks none"
+            "storyline[0]#intro  video  /abs/short.mp4  edit [0, 2)  drawn [0, 2.5)  clip [1, 3)  source [1, 3]  sound -  speed 1  transition none  clip time 2  media time 2  box [0, 0, 1080, 1920] on [[0, 0], [1080, 0], [1080, 1920], [0, 1920]]  masks none"
         ])
     }
 
@@ -1103,6 +1106,116 @@ struct TimelineReporterTests {
         }
     }
 
+    @Test("a storyline clip's source is its clip range, or the values its timeRemap takes over its edit range, its end the out it writes, and the media's where it writes none or its media's end cuts it")
+    func reportsStorylineSource() throws {
+        // Given
+        let value = try Fixture.json(#"""
+            { "kind": "sequence",
+              "storyline": [
+                { "kind": "media", "media": "/abs/run.mp4", "in": 1, "out": 4 },
+                { "kind": "media", "media": "/abs/run.mp4", "in": 2 },
+                { "kind": "media", "media": "/abs/run.mp4", "in": 2, "out": 6, "speed": 2 },
+                { "kind": "media", "media": "/abs/run.mp4", "out": 40 },
+                { "kind": "media", "media": "/abs/run.mp4", "out": 2,
+                  "keyframes": [ { "at": 0, "timeRemap": 5, "ease": "back-out" }, { "at": 2, "timeRemap": 9 } ] },
+                { "kind": "media", "media": "/abs/run.mp4", "keyframes": [ { "at": 0, "timeRemap": 1 }, { "at": 1, "timeRemap": 2 } ] },
+                { "kind": "media", "media": "/abs/card.png", "duration": 1 },
+                { "kind": "solid", "color": "#000000", "duration": 1 } ] }
+            """#)
+
+        // When
+        let report = try sut.report(of: value)
+
+        // Then
+        let sources = report.storyline.map(\.source)
+        let overshoot = 5 + 4 * Ease.backOut.range(from: 0, to: 1).upperBound
+        #expect(sources[0] == TimelineSource(start: 1, end: 4))
+        #expect(sources[1] == TimelineSource(start: 2, end: nil))
+        #expect(sources[2] == TimelineSource(start: 2, end: 6))
+        #expect(sources[3] == TimelineSource(start: 0, end: nil))
+        #expect(sources[4]?.start == 5)
+        #expect(abs((sources[4]?.end ?? 0) - overshoot) < 1e-9)
+        #expect(overshoot > 9)
+        #expect(sources[5] == TimelineSource(start: 1, end: nil))
+        #expect(sources[6] == nil)
+        #expect(sources[7] == nil)
+    }
+
+    @Test("any other clip's source is in + (s - s0) × speed over its visible range, held at its out or wrapped by loop, its end the media's for a single start or a loop without out and for an out its media's end cuts")
+    func reportsClipSource() throws {
+        // Given
+        let value = try Fixture.json(#"""
+            { "kind": "sequence",
+              "storyline": [ { "kind": "media", "media": "/abs/run.mp4", "out": 10, "speed": 2,
+                "connected": [
+                  { "kind": "media", "media": "/abs/run.mp4", "at": [1, 3], "in": 2, "speed": 2 },
+                  { "kind": "media", "media": "/abs/run.mp4", "at": 2, "in": 1, "out": 3 },
+                  { "kind": "media", "media": "/abs/run.mp4", "at": 2, "in": 1 },
+                  { "kind": "media", "media": "/abs/run.mp4", "at": [0, 4], "in": 1, "out": 2, "loop": true },
+                  { "kind": "media", "media": "/abs/run.mp4", "at": [0, 1], "in": 1, "out": 2, "loop": true },
+                  { "kind": "media", "media": "/abs/run.mp4", "at": [0, 4], "in": 1, "loop": true },
+                  { "kind": "media", "media": "/abs/run.mp4", "at": [0, 6], "in": 1, "out": 2 },
+                  { "kind": "media", "media": "/abs/run.mp4", "in": 3 } ] } ],
+              "clips": [
+                { "kind": "media", "media": "/abs/run.mp4", "at": [0, 2],
+                  "keyframes": [ { "at": 0, "timeRemap": 4 }, { "at": 2, "timeRemap": 2 } ] },
+                { "kind": "audio", "media": "/abs/ding.wav", "at": 0 },
+                { "kind": "media", "media": "/abs/card.png", "at": [0, 1] },
+                { "kind": "title", "text": "Top", "style": "title", "at": [0, 1] },
+                { "kind": "media", "media": "/abs/short.mp4", "at": [0, 4], "in": 2, "out": 5 },
+                { "kind": "media", "media": "/abs/short.mp4", "at": [-6, 2], "out": 5 } ] }
+            """#)
+
+        // When
+        let report = try sut.report(of: value)
+
+        // Then
+        #expect(report.clips.map(\.source) == [
+            TimelineSource(start: 2, end: 4),
+            TimelineSource(start: 1, end: 3),
+            TimelineSource(start: 1, end: nil),
+            TimelineSource(start: 1, end: 2),
+            TimelineSource(start: 1, end: 1.5),
+            TimelineSource(start: 1, end: nil),
+            TimelineSource(start: 1, end: 2),
+            TimelineSource(start: 3, end: 8),
+            TimelineSource(start: 2, end: 4),
+            TimelineSource(start: 0, end: nil),
+            nil,
+            nil,
+            TimelineSource(start: 2, end: nil),
+            TimelineSource(start: 4, end: nil)
+        ])
+    }
+
+    @Test("a resolved document gives every source from the ranges it pins, and the text writes a media end and no source")
+    func reportsResolvedSource() throws {
+        // Given
+        let value = try Fixture.json(#"""
+            { "kind": "sequence",
+              "storyline": [
+                { "kind": "media", "media": "/abs/short.mp4", "in": 1, "out": 3,
+                  "connected": [ { "kind": "media", "media": "/abs/run.mp4", "at": [1.5, 3], "in": 2, "speed": 2 } ] },
+                { "kind": "media", "media": "/abs/short.mp4", "in": 2 } ],
+              "clips": [ { "kind": "title", "text": "Top", "style": "title", "at": [0, 1] } ] }
+            """#)
+        let resolved = try ResolvedSequence(plan: Fixture.documentPlanner.plan(value), hashes: FileHashTable())
+
+        // When
+        let report = try sut.report(of: value)
+        let resolvedReport = sut.report(of: resolved)
+
+        // Then
+        let lines = report.text.split(separator: "\n")
+        let sources = entries(of: report).map { $0["source"]?.written }
+        let resolvedSources = entries(of: resolvedReport).map { $0["source"]?.written }
+        #expect(sources == ["[1, 3]", "[2, null]", "[2, 5]", "null"])
+        #expect(resolvedSources == ["[1, 3]", "[2, 4]", "[2, 5]", "null"])
+        #expect(lines[1].contains("  clip [1, 3)  source [1, 3]  sound -  "))
+        #expect(lines[2].contains("  clip [2, 4)  source [2, media end]  sound -  "))
+        #expect(lines[4].contains("  visible [0, 1)  source -  sound -  "))
+    }
+
     // MARK: - Private
     private func box(
         _ rect: [Double],
@@ -1140,16 +1253,19 @@ struct TimelineReporterTests {
     }
 
     // A report's machine output without `instant`, `clock` and `motion`, which a resolved document gives as it keeps
-    // them, every instant in sequence time and every motion as resolve pinned it.
-    private func withoutClocks(_ value: JSONValue) -> JSONValue {
+    // them, every instant in sequence time and every motion as resolve pinned it, and without the keys `dropping` names.
+    private func withoutClocks(
+        _ value: JSONValue,
+        dropping keys: [String] = []
+    ) -> JSONValue {
         switch value {
         case let .object(object):
-            .object(JSONObject(members: object.members.filter { !["instant", "clock", "motion"].contains($0.key) }.map { member in
-                JSONMember(key: member.key, value: withoutClocks(member.value))
+            .object(JSONObject(members: object.members.filter { !(["instant", "clock", "motion"] + keys).contains($0.key) }.map { member in
+                JSONMember(key: member.key, value: withoutClocks(member.value, dropping: keys))
             }))
 
         case let .array(elements):
-            .array(elements.map(withoutClocks))
+            .array(elements.map { withoutClocks($0, dropping: keys) })
 
         default:
             value

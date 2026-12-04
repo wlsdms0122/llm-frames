@@ -183,7 +183,7 @@ struct UncoveredRangeTests {
         let entry = try #require(report.machineOutput.objectValue?["clips"]?.arrayValue?.first?.objectValue)
         #expect(entry["visible"]?.written == "[0, 2]")
         #expect(entry["uncovered"]?.written == "[[0.6, 0.9]]")
-        #expect(report.text.contains("  visible [0, 2)  uncovered [0.6, 0.9)  sound -  "))
+        #expect(report.text.contains("  visible [0, 2)  uncovered [0.6, 0.9)  source -  sound -  "))
     }
 
     // MARK: - Private

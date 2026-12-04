@@ -201,7 +201,7 @@ describe("phone", () => {
 
   for (const [args, message] of [
     [{ move: "spin" }, /move: expected one of hero, turn, orbit, float, tilt, still, found "spin"/],
-    [{ finish: "chrome" }, /finish: expected natural, black, white, desert, blue or a CSS colour, found "chrome"/],
+    [{ finish: "chrome" }, /finish: "chrome" is neither a theme colour \(accent, background, shadow, text\) nor a CSS colour/],
     [{ keys: [{ at: 0, spin: 3 }] }, /keys\[0\]: unknown key "spin"/],
     [{ keys: [{ at: 0, ry: 3, ease: "wobble" }] }, /keys\[0\]\.ease: no curve is named "wobble"/],
     [{ media: "screen.gif" }, /media: expected a \.png, \.jpg, \.mp4, \.mov or \.webm file, found "screen\.gif"/],
