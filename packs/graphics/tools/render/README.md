@@ -314,7 +314,7 @@ A Lottie animation (JSON) drawn with lottie-web's canvas renderer at its own fra
 
 ## What it does not cover
 
-- A scene's own code from the user: the scenes are the ten above.
+- A scene's own code from the user: the scenes are the eleven above.
 
 ## Check
 
