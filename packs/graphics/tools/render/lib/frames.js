@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { stampedFaces } from "./fonts.js";
 import { TOOL, collect } from "./requests.js";
 import { Stop, quoted } from "./stop.js";
 
@@ -78,10 +79,11 @@ function themeOf({ colors, font }) {
 }
 
 // For each of `found`, the requests of the tool in `document`, planned as `plans`: the theme of the sequence it lies
-// in, and where it gives no `duration`, the end of the media range its clip plays. frames is asked about a copy of the
-// document in which each request is an image sequence of one frame that lasts the request's frames, or a day where it
-// gives no `duration`: `timeline --json` once, and `theme` once for each sequence that holds a request, each with
-// the template arguments at `args`, an absolute path or null.
+// in, the faces of the pack fonts that theme's font is set in (`stampedFaces`), and where it gives no `duration`, the
+// end of the media range its clip plays. frames is asked about a copy of the document in which each request is an
+// image sequence of one frame that lasts the request's frames, or a day where it gives no `duration`: `timeline
+// --json` once, and `theme` and `theme --faces` once for each sequence that holds a request, each with the template
+// arguments at `args`, an absolute path or null.
 export async function sequenceFacts(document, found, plans, globals, args) {
   const executable = process.env.FRAMES_EXECUTABLE;
   if (!executable) throw new Stop(`FRAMES_EXECUTABLE is not set: the tool is run by frames, as frames ${TOOL}`);
@@ -107,9 +109,14 @@ export async function sequenceFacts(document, found, plans, globals, args) {
       const { entry, nested } = clips.get(folder) ?? { entry: null, nested: null };
       if (!themes.has(nested)) {
         const command = ["theme", path, ...(nested === null ? [] : ["--nested", nested]), ...given];
-        themes.set(nested, themeOf(await report(executable, globals, command)));
+        const [theme, { faces }] = await Promise.all([
+          report(executable, globals, command),
+          report(executable, globals, [...command, "--faces"]),
+        ]);
+        themes.set(nested, { theme: themeOf(theme), faces: await stampedFaces(faces) });
       }
-      facts.push({ theme: themes.get(nested), duration: plans[index].frames === null ? length(entry, found[index].where) : null });
+      const duration = plans[index].frames === null ? length(entry, found[index].where) : null;
+      facts.push({ ...themes.get(nested), duration });
     }
     return facts;
   } finally {

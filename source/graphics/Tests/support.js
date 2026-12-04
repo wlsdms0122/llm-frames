@@ -23,9 +23,9 @@ export async function remove(path) {
 }
 
 // Runs the tool on `document` with `options` as frames runs it, and gives its exit code, standard output and standard
-// error.
-export function run(document, options = []) {
-  const env = { ...process.env, FRAMES_EXECUTABLE: FRAMES, FRAMES_HOME: HOME };
+// error. `variables` are added to its environment, and may give a FRAMES_HOME of installed packs.
+export function run(document, options = [], variables = {}) {
+  const env = { ...process.env, FRAMES_EXECUTABLE: FRAMES, FRAMES_HOME: HOME, ...variables };
   return new Promise((resolve) => {
     const child = execFile(RENDER, [...options, "-"], { env, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
       resolve({ code: error ? error.code : 0, stdout, stderr });

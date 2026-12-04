@@ -77,6 +77,17 @@ async function seek(element, time) {
   });
 }
 
+// Adds each pack font face of the theme's font to the page's fonts, loaded.
+async function loadFaces() {
+  for (const face of config.faces) {
+    const loaded = new FontFace(face.family, `url("${face.url}")`, { weight: String(face.weight), stretch: face.stretch, style: face.style });
+    await loaded.load().catch((error) => {
+      throw new Error(`cannot load the face ${face.name} of the theme's font "${face.family}" from ${face.file}: ${error.message}`);
+    });
+    document.fonts.add(loaded);
+  }
+}
+
 async function icon(name) {
   const response = await fetch(`/v/lucide-static/icons/${encodeURIComponent(name)}.svg`);
   if (!response.ok) throw new Error(`no Lucide icon is named "${name}"`);
@@ -130,6 +141,7 @@ window.__average = async (shots) => {
 };
 
 try {
+  await loadFaces();
   const scene = await import(config.sceneUrl);
   root.style.width = `${config.width}px`;
   root.style.height = `${config.height}px`;

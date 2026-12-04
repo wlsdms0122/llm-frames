@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, readdir, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { pixel, png, remove, run, temporary } from "./support.js";
@@ -16,6 +16,22 @@ export default async function check({ canvas, args }) {
   const context = canvas.getContext("2d");
   return () => {
     context.fillStyle = args.font === args.expected ? "#00FF00" : "#FF0000";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  };
+}
+`;
+
+// A canvas scene that fills the picture green where the page has loaded `faces` font faces, of the CSS font-stretch
+// `stretch` where it is given, and red where it has not.
+const FACES_SCENE = `export const kind = "canvas";
+export const quality = { supersample: 1, blur: 1 };
+export const defaults = { faces: 0, stretch: "" };
+
+export default async function faces({ canvas, args }) {
+  const context = canvas.getContext("2d");
+  const loaded = [...document.fonts].filter((face) => face.status === "loaded" && (!args.stretch || face.stretch === args.stretch)).length;
+  return () => {
+    context.fillStyle = loaded === args.faces ? "#00FF00" : "#FF0000";
     context.fillRect(0, 0, canvas.width, canvas.height);
   };
 }
@@ -262,5 +278,165 @@ describe("the theme and the length a request takes from frames", () => {
     // Then
     assert.deepEqual(result.storyline[0].media, other);
     assert.equal(result.storyline[1].media.kind, "imageSequence");
+  });
+});
+
+// Families installed nowhere: Impact's, renamed in place, the same length.
+const PACK_FAMILY = "Gpfont";
+const NARROW_FAMILY = "Gpnarw";
+const IMPACT = "/System/Library/Fonts/Supplemental/Impact.ttf";
+const HELVETICA_NEUE = "/System/Library/Fonts/HelveticaNeue.ttc";
+
+// Writes to `to` the single-face font `from` with every `name` in its `name` table replaced by `renamed`, which is as
+// long, so the table keeps its length and offsets, and where `width` is given, its OS/2 width class set to it.
+async function renamedFont(from, to, name, renamed, width = undefined) {
+  const bytes = await readFile(from);
+  const tables = bytes.readUInt16BE(4);
+  for (let index = 0; index < tables; index++) {
+    const record = 12 + index * 16;
+    const tag = bytes.toString("latin1", record, record + 4);
+    const start = bytes.readUInt32BE(record + 8);
+    if (tag === "OS/2" && width !== undefined) bytes.writeUInt16BE(width, start + 6);
+    if (tag !== "name") continue;
+    const table = bytes.subarray(start, start + bytes.readUInt32BE(record + 12));
+    const pairs = [
+      [Buffer.from(name, "latin1"), Buffer.from(renamed, "latin1")],
+      [Buffer.from(name, "utf16le").swap16(), Buffer.from(renamed, "utf16le").swap16()],
+    ];
+    for (const [old, replacement] of pairs) {
+      for (let at = table.indexOf(old); at >= 0; at = table.indexOf(old, at + old.length)) replacement.copy(table, at);
+    }
+  }
+  await writeFile(to, bytes);
+}
+
+describe("the faces of the pack fonts a theme's font is set in", () => {
+  let cache;
+  let home;
+  let folder;
+  let facesScene;
+  before(async () => {
+    cache = await temporary();
+    home = await temporary();
+    folder = await temporary();
+    facesScene = join(folder, "faces.js");
+    await writeFile(facesScene, FACES_SCENE);
+    // house, stamp and narrow carry the family their theme's font names, bare does not, and neue carries it in a
+    // collection.
+    const packs = [
+      ["house", [PACK_FAMILY]],
+      ["bare", [PACK_FAMILY]],
+      ["stamp", [PACK_FAMILY]],
+      ["narrow", [NARROW_FAMILY]],
+      ["neue", ["Helvetica Neue"]],
+    ];
+    for (const [pack, font] of packs) {
+      await mkdir(join(home, "packs", pack, "themes"), { recursive: true });
+      await mkdir(join(home, "packs", pack, "fonts"));
+      await writeFile(join(home, "packs", pack, "pack.json"), JSON.stringify({ engine: "^0.1", name: pack }));
+      await writeFile(join(home, "packs", pack, "themes", `${pack}.json`), JSON.stringify({ font }));
+    }
+    await renamedFont(IMPACT, join(home, "packs", "house", "fonts", `${PACK_FAMILY}.ttf`), "Impact", PACK_FAMILY);
+    await renamedFont(IMPACT, join(home, "packs", "stamp", "fonts", `${PACK_FAMILY}.ttf`), "Impact", PACK_FAMILY);
+    await renamedFont(IMPACT, join(home, "packs", "narrow", "fonts", `${NARROW_FAMILY}.ttf`), "Impact", NARROW_FAMILY, 3);
+    await copyFile(HELVETICA_NEUE, join(home, "packs", "neue", "fonts", "HelveticaNeue.ttc"));
+  });
+  after(async () => {
+    await remove(cache);
+    await remove(home);
+    await remove(folder);
+  });
+
+  // Runs the tool on a document of one request under `theme` with the packs in `home`, and gives the request's media
+  // and standard error.
+  async function drawn(media, theme = undefined) {
+    const document = sequence([{ kind: "media", media }], theme === undefined ? {} : { theme });
+    const result = await run(document, ["--cache", cache], { FRAMES_HOME: home });
+    assert.equal(result.code, 0, result.stderr);
+    return { media: JSON.parse(result.stdout).storyline[0].media, stderr: result.stderr };
+  }
+
+  async function lastFrame(media) {
+    const files = (await readdir(media.directory)).sort();
+    return png(join(media.directory, files.at(-1)));
+  }
+
+  // The last frame of kinetic text set at `weight` in `font`, where given, under `theme`.
+  async function kinetic(weight, theme, font = undefined) {
+    const args = { lines: ["Rag Wq"], size: 60, weight, start: 0, exit: false, preset: "pop", ...(font ? { font } : {}) };
+    const media = request("kinetic", { duration: 1.5, size: [240, 120], quality: { draft: true }, args });
+    return lastFrame((await drawn(media, theme)).media);
+  }
+
+  function same(image, other) {
+    return Buffer.from(image.data).equals(Buffer.from(other.data));
+  }
+
+  test("draws the theme's font in the face of a pack font installed nowhere, as the face it was made from draws", async () => {
+    // Given: house's fonts/ holds Impact renamed, and bare holds no font
+
+    // When
+    const packed = await kinetic(400, "house/house");
+    const fallback = await kinetic(400, "bare/bare");
+    const original = await kinetic(400, undefined, "Impact");
+
+    // Then
+    assert.ok(!same(packed, fallback), "the pack font draws as the fallback font");
+    assert.ok(same(packed, original), "the pack font draws otherwise than the face it was made from");
+  });
+
+  test("loads each face of a collection as the face frames sets the weight in", async () => {
+    // Given: neue's fonts/ holds a copy of Helvetica Neue's collection, whose Medium and MediumItalic are both 500 and
+    // upright
+
+    // When
+    const packed = await kinetic(500, "neue/neue");
+    const installed = await kinetic(500, undefined, "Helvetica Neue");
+
+    // Then
+    assert.ok(same(packed, installed), "the collection's faces draw otherwise than the installed Helvetica Neue");
+  });
+
+  test("loads every face of the pack fonts of the theme's font, and none under the base theme", async () => {
+    // Given
+    const cases = [
+      [undefined, 0],
+      ["bare/bare", 0],
+      ["house/house", 1],
+      ["neue/neue", 14],
+    ];
+
+    for (const [theme, faces] of cases) {
+      // When
+      const { media } = await drawn(request(facesScene, { duration: 0.1, args: { faces } }), theme);
+
+      // Then
+      assert.deepEqual(pixel(await lastFrame(media), 4, 4), GREEN, `${theme ?? "the base theme"} loads other than ${faces} faces`);
+    }
+  });
+
+  test("loads each face at the font-stretch of the width class frames reports for it", async () => {
+    // Given: narrow's fonts/ holds Impact renamed, its OS/2 width class 3, condensed
+
+    // When
+    const { media } = await drawn(request(facesScene, { duration: 0.1, args: { faces: 1, stretch: "75%" } }), "narrow/narrow");
+
+    // Then
+    assert.deepEqual(pixel(await lastFrame(media), 4, 4), GREEN, "the face is not loaded at 75%");
+  });
+
+  test("draws again when a face file changes", async () => {
+    // Given
+    const media = request(facesScene, { duration: 0.1, args: { faces: 1 } });
+    const first = await drawn(media, "stamp/stamp");
+    const later = new Date(Date.now() + 60000);
+    await utimes(join(home, "packs", "stamp", "fonts", `${PACK_FAMILY}.ttf`), later, later);
+
+    // When
+    const second = await drawn(media, "stamp/stamp");
+
+    // Then
+    assert.notEqual(second.media.directory, first.media.directory);
+    assert.match(second.stderr, /frames drawn in/);
   });
 });

@@ -235,19 +235,23 @@ export async function plan({ request, sequence, where }, { scenes, mounts }) {
 
 // `plan` completed with what frames reports of the request: the theme of its sequence, `{colors, font}` with `font` a
 // CSS font-family list, which the page reads and which is the scene's `font` where it takes one and the request gives
-// none, and where the request gives no `duration`, the seconds its clip plays. The cache key is made of all of it and
-// `code`.
-export function completed(plan, { theme, duration }, code) {
+// none, the faces of the pack fonts that font is set in, which the page loads, each with its file's size and
+// modification time, and where the request gives no `duration`, the seconds its clip plays. The cache key is made of
+// all of it and `code`.
+export function completed(plan, { theme, faces, duration }, code) {
   const frames = plan.frames ?? frameCount(duration, plan.fps);
   const { args, pageArgs, takesFont, stamps, ...drawn } = plan;
   const { scene, width, height, fps, supersample, blur, shutter } = plan;
-  const key = cacheKey(JSON.stringify({ code, scene, size: [width, height], fps, frames, args, quality: { supersample, blur, shutter }, stamps, theme }));
+  const key = cacheKey(
+    JSON.stringify({ code, scene, size: [width, height], fps, frames, args, quality: { supersample, blur, shutter }, stamps, theme, faces }),
+  );
   return {
     ...drawn,
     frames,
     duration: frames / plan.fps,
     args: takesFont ? { ...pageArgs, font: theme.font } : pageArgs,
     colors: theme.colors,
+    faces,
     key,
   };
 }

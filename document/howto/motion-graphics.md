@@ -124,5 +124,5 @@ To take it away, either draw the exit in the scene as well and let the frames ru
 
 - Text in the graphic is pixels to frames. Change the request's `args` or the scene and fill the document again to change it. Words that change from edit to edit are better as frames titles over a graphic that has none, and a graphic used with different words in many edits is better as a template whose words are `text` parameters ([PACK.md](../PACK.md#a-template)).
 - A graphic used in many edits belongs in a pack: copy the drawn folder into the pack's `media/` and name it `<pack>/<folder>` as the image sequence's `directory`, so the pack carries it ([PACK.md](../PACK.md)).
-- A browser renders the fonts installed on the machine. Use the same font as the form's theme, so the graphic and the titles match.
+- A scene that takes `font` is given the theme's font list, and `graphics/render` loads into the page the faces of the pack fonts that list is set in, so the graphic and the titles match ([Shared arguments](../../packs/graphics/tools/render/README.md#shared-arguments), Font). Any other family is drawn from the fonts installed on the machine.
 - The pack `graphics` carries a whoosh, a pop and a tick to go under its scenes. [Sound effects for motion graphics](sound-effects.md) shows where each goes against a sweep, a chart, falling chips, confetti and a counter.
