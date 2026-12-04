@@ -9,7 +9,8 @@ import { documentOf, draw, png, remove, run, temporary, TOOL } from "./support.j
 
 const W = 1920;
 const H = 1080;
-const measure = (text, size) => [...text].length * size * 0.9;
+// A stand-in for the width the canvas measures: 0.6 em a character, about that of the default words in a Latin font.
+const measure = (text, size) => [...text].length * size * 0.6;
 
 // The Matter global the page gets, loaded from the vendored classic script.
 async function matter() {
@@ -48,10 +49,10 @@ describe("drop plan", () => {
 
     // Then
     const size = 0.06 * W;
-    assert.deepEqual([text.shape, text.height, text.width, text.color, text.ink], ["pill", 1.7 * size, measure("송금", size) + 1.3 * size, "#3182F6", "#FFFFFF"]);
+    assert.deepEqual([text.shape, text.height, text.width, text.color, text.ink], ["pill", 1.7 * size, measure("Idea", size) + 1.3 * size, "#3182F6", "#FFFFFF"]);
     assert.deepEqual([emoji.shape, emoji.width, emoji.height, emoji.color], ["circle", 1.7 * size, 1.7 * size, "#FFFFFF"]);
     assert.equal(percent.shape, "pill");
-    assert.ok(isEmoji("✨") && isEmoji("🎉") && !isEmoji("100%") && !isEmoji("송금"));
+    assert.ok(isEmoji("✨") && isEmoji("🎉") && !isEmoji("100%") && !isEmoji("Idea"));
   });
 
   test("takes the colours in turn, with dark ink on yellow", () => {

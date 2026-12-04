@@ -1,6 +1,6 @@
 # graphics/render
 
-Fills each `graphics/render` request of a document with an image sequence it draws: kinetic text, a rolling counter, a chart that draws itself, line icons that change into one another, confetti, falling chips, a transition wipe, a drifting backdrop, a phone or a glTF model turning under studio lights, a Lottie animation.
+Fills each `graphics/render` request of a document with an image sequence it draws: kinetic text, a rolling counter, a chart that draws itself, line icons that change into one another, confetti, falling chips, a transition wipe, a drifting backdrop, a phone or a glTF model turning under studio lights, a Lottie animation, or a scene module of your own.
 
 A request stands where media does and names a scene, its duration and its arguments. The tool draws the scene in headless Chrome, frame by frame, into a directory of PNG or JPEG files, and replaces the request with `{"kind": "imageSequence", "directory": <dir>, "fps": <fps>}`. The clip that carries it is one clip, with its own `position`, `scale`, `opacity`, animation and `parent`.
 
@@ -10,7 +10,7 @@ A request stands where media does and names a scene, its duration and its argume
 frames graphics/render [--cache <dir>] [--chrome <path>] [--pages <n>] <document.json | ->
 ```
 
-It is one Node script in the tool's directory of the pack `graphics`, `packs/graphics/tools/render/`. It needs Node 22 or later and Google Chrome. Its libraries are copied into `tools/render/vendor/` by `source/graphics/build.sh`: run that once, then `frames install "$PWD/packs/graphics"`. It prints the filled document on standard output, so it chains into the next tool or into `render`:
+It is one Node script in the tool's directory of the pack `graphics`, `packs/graphics/tools/render/`. It needs Node 22.15 or later and Google Chrome. Its libraries are copied into `tools/render/vendor/` by `source/graphics/build.sh`: run that once, then `frames install "$PWD/packs/graphics"`. It prints the filled document on standard output, so it chains into the next tool or into `render`:
 
 ```
 frames graphics/render /path/to/edit.json | frames render - -o /path/to/out/edit.mp4
@@ -24,9 +24,9 @@ frames graphics/render /path/to/edit.json | frames render - -o /path/to/out/edit
 | `--pages <n>` | the browser pages that draw one request at once, each over its own run of frames, a whole number above 0. Default 4. A request gets one page for each 20 frames at most |
 | `--help` | prints the usage |
 
-The options frames writes before a tool's name (`--theme`, `--renderer` and the rest) are passed on and skipped. What the tool cannot fill stops with `graphics/render: <place>: <reason>` on standard error and exit code 1, and nothing is printed. A scene that stops on its arguments while it is set up stops with `<place>: the scene "<name>" failed: <reason>`. Each request drawn or found writes one line on standard error with its scene, frame count and directory.
+The options frames writes before a tool's name (`--theme`, `--renderer` and the rest) are passed on and skipped. What the tool cannot fill stops with `graphics/render: <place>: <reason>` on standard error and exit code 1, and nothing is printed. A scene that stops on its arguments while it is set up stops with `<place>: the scene "<name or path>" failed: <reason>`. Each request drawn or found writes one line on standard error with its scene, frame count and directory.
 
-- **A drawn request is not drawn again.** Its frames go into `<cache>/<key>`, the key a hash of the tool's code and library versions, the scene, size, fps, frame count, args, quality, and the size and modification time of each file named in args. A request whose directory exists takes it as it is. Frames are drawn into a partial directory that is renamed when all are written.
+- **A drawn request is not drawn again.** Its frames go into `<cache>/<key>`, the key a hash of the tool's code and library versions, the scene, size, fps, frame count, args, quality, the size and modification time of each file named in args, and for a scene module those of each file in its folder. A request whose directory exists takes it as it is. Frames are drawn into a partial directory that is renamed when all are written.
 - **The frames.** A request has round(`duration` × `fps`) frames, at least 1, named `00000.png`, `00001.png` and on. Frame f is the scene at f / `fps` seconds. The scene runs over the frames' own length, frames / `fps` seconds, which is `duration` rounded to whole frames. An opaque scene (`backdrop`) is written as JPEG at quality 0.95, `00000.jpg` and on. Every other scene is PNG with alpha, transparent where the scene draws nothing.
 
 ## The request
@@ -40,7 +40,7 @@ The options frames writes before a tool's name (`--theme`, `--renderer` and the 
 | Key | Meaning |
 | --- | --- |
 | `tool` | `"graphics/render"`. Required |
-| `scene` | `sweep`, `confetti`, `backdrop`, `counter`, `chart`, `kinetic`, `morph`, `drop`, `phone`, `model` or `lottie`. Required |
+| `scene` | `sweep`, `confetti`, `backdrop`, `counter`, `chart`, `kinetic`, `morph`, `drop`, `phone`, `model` or `lottie`, or the absolute path of a scene module, a `.js` file (Your own scene). Required |
 | `duration` | the seconds the scene lasts, above 0. Required |
 | `size` | the picture's `[width, height]` in pixels, whole numbers from 1 to 16384. Default: the `format.size` of the sequence the request is in |
 | `fps` | the frames a second it is drawn at, above 0. Default: the `format.fps` of the sequence the request is in |
@@ -70,7 +70,7 @@ The options frames writes before a tool's name (`--theme`, `--renderer` and the 
 - **Font.** `counter`, `chart`, `kinetic`, `morph` and `drop` take `font`, a CSS font-family list of fonts installed on the system. Default `Pretendard, "Apple SD Gothic Neo", "Helvetica Neue", sans-serif`.
 - **Emphasis.** In `kinetic` lines, `**words**` are drawn in `accent` and `==words==` get a marker bar behind them. The marks themselves are not drawn.
 - **Studio.** `phone` and `model` are lit by `studio`: `dark` or `bright`, the same 12 by 8 by 12 room with walls `#0b0c0f` or `#d8dadf` and five glowing panels (a 5 by 2.2 soft box above at 5 times white, strips left and right at 3.6 and 2.6, a fill in front at 1.2 and a kick behind at 1.6), blurred into a reflection environment, or the absolute path of an equirectangular `.hdr` image used as that environment. Its strength is `light`.
-- **Files.** `phone` takes files as `media` and `studio`, `model` as `file` and `studio`, and `lottie` as `file`. Such an argument given as an absolute path stops unless a file is there. The file is served to the page with the directory it is in, and its size and modification time go into the cache key. For a `model` `.gltf` or a `lottie` `.json`, which name files beside them, the files in that directory (4 levels deep, 4000 files at most) go into the key too.
+- **Files.** `phone` takes files as `media` and `studio`, `model` as `file` and `studio`, and `lottie` as `file`. Such an argument given as an absolute path stops unless a file is there. The file is served to the page with the directory it is in, and its size and modification time go into the cache key. For a `model` `.gltf` or a `lottie` `.json`, which name files beside them, the files in that directory, at any depth, go into the key too. A directory of more than 4000 files stops, so keep such a file in a folder of its own.
 
 ### sweep
 
@@ -170,7 +170,7 @@ Lines of text split into characters or words that come in one after another, wit
 
 | Key | Meaning |
 | --- | --- |
-| `lines` | the lines, each a string or `{"text", "size", "color", "weight"}`, which wrap at word boundaries. Default `["**anim** 팩", "움직이는 글자"]` |
+| `lines` | the lines, each a string or `{"text", "size", "color", "weight"}`, which wrap at word boundaries. Default `["**Motion** graphics", "drawn frame by frame"]` |
 | `preset` | how the units come in (below). Default `rise` |
 | `start` | the seconds the first line starts. Default 0.15 |
 | `gap` | the seconds added between one line's start and the next. Default 0.18 |
@@ -224,7 +224,7 @@ Text chips and emoji that fall one by one from above the picture, bounce, roll a
 
 | Key | Meaning |
 | --- | --- |
-| `items` | the chips in the order they fall, each a string or `{"text", "color", "ink", "size", "shape"}`. `shape` is `pill`, `circle` or `box`. Default `shape`: `circle` for emoji of up to three characters, else `pill`. Default `["송금", "💸", "자동이체", "적금", "🎉", "카드", "100%", "계좌", "환전", "✨", "투자", "대출"]` |
+| `items` | the chips in the order they fall, each a string or `{"text", "color", "ink", "size", "shape"}`. `shape` is `pill`, `circle` or `box`. Default `shape`: `circle` for emoji of up to three characters, else `pill`. Default `["Idea", "💸", "Draft", "Edit", "🎉", "Cut", "100%", "Mix", "Color", "✨", "Sound", "Share"]` |
 | `at` | the seconds the first chip is let go. Default 0.1 |
 | `every` | the seconds between one chip and the next. Default 0.12 |
 | `from` | where chips are let go: `top` (wide), `center` (a narrow chute) or `sides` (left and right in turn). Default `top` |
@@ -312,9 +312,69 @@ A Lottie animation (JSON) drawn with lottie-web's canvas renderer at its own fra
 - With `loop` the frame wraps round [`ip`, `op`), a loop of `op` − `ip` frames, as lottie-web plays one. Without it the frame is held at `ip` before the start and at `op` − 1 after the end.
 - `tint` paints the colour over the picture with the picture's own alpha (`source-in`), so a translucent tint also lowers the alpha.
 
-## What it does not cover
+## Your own scene
 
-- A scene's own code from the user: the scenes are the eleven above.
+A `scene` given as an absolute path is a scene module, a `.js` file. A path where no file is, or a file that does not end in `.js`, stops. The tool imports the module in Node to read its exports, then the page imports it and draws it like a scene of the tool, with the same frames, quality, motion blur and cache.
+
+```js
+import { ease } from "graphics/ease.js";
+
+export const kind = "canvas";
+export const quality = { supersample: 2, blur: 5 };
+export const defaults = { color: "#3182F6", at: 0.2 };
+
+export default async function bar({ canvas, args }) {
+  const { color, at } = { ...defaults, ...args };
+  const context = canvas.getContext("2d");
+  return (time) => {
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = color;
+    context.fillRect(0, 0, canvas.width * ease("expoOut", (time - at) / 0.8), canvas.height);
+  };
+}
+```
+
+| Export | Meaning |
+| --- | --- |
+| `kind` | `"canvas"`: the scene draws each sample into `canvas`. `"dom"`: the scene lays out elements in `root`, and each sample is a screenshot of the page. Required |
+| `quality` | the scene's `{supersample, blur}`, whole numbers from 1 to 4 and from 1 to 32. Required |
+| `defaults` | the arguments the scene takes, each with its default, `{}` for none. A request's `args` is checked against it: a key it does not have stops, a default that is a number, string or boolean fixes the type of the value, and any other default, `null` among them, takes any value. Required |
+| `files` | the arguments that take a file, each with the extensions of a file that reads the files beside it, as the scenes of the tool use it: `{"file": [".gltf"], "studio": []}`. Such an argument given as an absolute path is served to the page as a URL (Files, under Shared arguments). Optional |
+| `opaque` | `true` writes the frames as JPEG at quality 0.95. Optional |
+| default | an async function of `S` that sets the scene up and gives the function that draws it, `(time, frame) => void` or a promise. Required |
+
+An export of another type stops with `<place>.scene: <path>: <export>: <reason>`, and so does a module that cannot be imported in Node.
+
+| `S` | Meaning |
+| --- | --- |
+| `w`, `h` | the picture's width and height in pixels |
+| `fps`, `frames`, `duration` | the frame rate, the frame count, and the seconds the frames last, `frames` / `fps` |
+| `ss` | the supersample |
+| `args` | the request's `args` as given, not merged with `defaults`, each file argument replaced by its URL |
+| `canvas` | for `canvas`, the canvas the scene draws into, `w` × `ss` by `h` × `ss` pixels. `null` for `dom` |
+| `root` | the element the scene is in, `w` by `h` CSS pixels, positioned and clipping. For `dom` the page is drawn at `ss` device pixels a CSS pixel |
+| `lib(name)` | a promise of the library `d3`, `matter` (Matter.js) or `lottie` (lottie-web, canvas renderer) |
+| `image(url)` | a promise of the image at `url`, decoded |
+| `video(url)` | a promise of a muted video element of `url`, its first frame loaded |
+| `seek(element, time)` | moves a video element to `time` seconds, held 1 ms before its end, and resolves when the frame there is shown. A seek not done in 10 s fails |
+| `icon(name)` | a promise of the SVG text of the Lucide icon `name` |
+| `script(url)` | loads the classic script at `url` |
+
+- **The draw function** is called once for each sample of each frame: `time` is the sample's seconds and `frame` the frame's index. With `blur` above 1 a frame's samples fall before and after its time. Each page draws its own run of frames, so the function draws the whole picture for `time`, clearing what the call before it drew, and what it draws follows from `time`, `frame` and the arguments alone.
+- **The clock.** Before each call the page's clock is set to the sample's time. `performance.now()` gives it in milliseconds, and `Date.now()` and `new Date()` give 1 January 2026 00:00 UTC plus it. Each `requestAnimationFrame` callback waiting runs once with it, and every animation of the document (CSS animations and transitions, Web Animations) is paused with its current time set to it. `setTimeout` and `setInterval` run on real time, and `Math.random` is not seeded: `graphics/random.js` gives numbers that are the same each time.
+- **The top level runs in Node.** The module's top level does not touch `document`, `window` or any other global of the browser, and imports only the shared helpers and files beside it. `three` and `three/addons/...` resolve only in the page, so a module that imports them, `graphics/studio.js` among them, is imported inside the default function: `await import("graphics/studio.js")`.
+- **Files beside it.** The module's folder is served with it, so a relative import reads a module beside it and `new URL("./logo.png", import.meta.url)` is the URL of an image beside it. Every file in the folder, at any depth, goes into the cache key, so keep a scene module in a folder of its own with the files it reads: a file that changes beside it draws the scene again, and a folder of more than 4000 files stops.
+
+The shared helpers are imported as `graphics/<file>`, in Node and in the page:
+
+- `graphics/ease.js`: `ease(curve, k)`, `k` clamped to 0 to 1 on a curve of `curves` (the `ease` names of Shared arguments) or a function, `clamp`, `quartOut`, `bounceOut` and `backOutWith(overshoot)`.
+- `graphics/random.js`: `seeded(seed)`, a generator of numbers in [0, 1) that repeats for a seed, and `between(random, low, high)`.
+- `graphics/color.js`: `channels(context, color)`, a CSS colour as [red, green, blue, alpha] read through a 2D context.
+- `graphics/text.js`: `FONT`, the shared font list, and `emphasis(text)`, the runs of `text` with `**accent**` and `==marked==` words.
+- `graphics/keys.js`: `keyed(keys, time)`, the values a path of keys gives at `time`.
+- `graphics/outline.js`: the outlines of line icons and the morph of `morph`: `commands`, `absolute`, `pathString`, `shapePath(element)`, `pairs(source, target)` and `between(pair, k)`.
+- `graphics/sampling.js`: `sampleTimes(frame, fps, blur, shutter)`, the times of a frame's samples, and `frameCount(duration, fps)`.
+- `graphics/studio.js`: the three.js `THREE`, `renderer(canvas)`, `environment(renderer, studio)`, `pose(turner, mover, values, unit)` and `checkedKeys(keys, names, curves)`, the renderer, studio and poses of `phone` and `model`.
 
 ## Check
 

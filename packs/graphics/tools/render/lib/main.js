@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
 import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { sampleTimes } from "../page/common/sampling.js";
 import { launch } from "./chrome.js";
 import { TOOL, collect, plan, sceneNames } from "./requests.js";
@@ -12,6 +13,8 @@ import { Stop, quoted } from "./stop.js";
 const HERE = dirname(dirname(fileURLToPath(import.meta.url)));
 const PAGE = join(HERE, "page");
 const SCENES = join(PAGE, "scenes");
+const COMMON = join(PAGE, "common");
+const HELPERS = "graphics/";
 const VENDOR = join(HERE, "vendor");
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const CACHE = join(homedir(), "Library", "Caches", "frames-graphics");
@@ -19,6 +22,14 @@ const PAGES = 4;
 const FRAMES_PER_PAGE = 20;
 // The options of frames written before a tool's name, which frames passes on to it.
 const GLOBAL_OPTIONS = ["--theme", "--decoder", "--renderer", "--mixer", "--encoder", "--shaper", "--memory"];
+
+// A scene module imports the shared helpers as `graphics/<file>`, here as in the page's import map.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (!specifier.startsWith(HELPERS)) return nextResolve(specifier, context);
+    return { url: pathToFileURL(join(COMMON, specifier.slice(HELPERS.length))).href, shortCircuit: true };
+  },
+});
 
 const usage = (scenes) => `frames ${TOOL} [--cache <dir>] [--chrome <path>] [--pages <n>] <document.json | ->
 
@@ -28,6 +39,7 @@ it draws:
   "media": {"tool": "${TOOL}", "scene": "counter", "duration": 3, "args": {"to": 12840}}
 
   scene       the scene to draw: ${scenes.join(", ")}
+              or the absolute path of a scene module, a .js file (README.md)
   duration    the seconds the scene lasts, above 0
   size        the picture's [width, height] in pixels. Default: the format size of the sequence the request is in
   fps         the frames a second it is drawn at. Default: the format fps of the sequence the request is in
@@ -122,6 +134,7 @@ async function codeHash() {
 function html(plan) {
   const config = {
     scene: plan.scene,
+    sceneUrl: plan.sceneUrl,
     width: plan.width,
     height: plan.height,
     fps: plan.fps,
@@ -131,7 +144,11 @@ function html(plan) {
     encoding: plan.encoding,
     args: plan.args,
   };
-  const imports = { three: "/v/three/build/three.module.js", "three/addons/": "/v/three/examples/jsm/" };
+  const imports = {
+    three: "/v/three/build/three.module.js",
+    "three/addons/": "/v/three/examples/jsm/",
+    [HELPERS]: "/p/common/",
+  };
   return `<!doctype html>
 <html><head><meta charset="utf-8">
 <style>html, body { margin: 0; background: transparent; overflow: hidden; } #root { position: relative; overflow: hidden; }</style>

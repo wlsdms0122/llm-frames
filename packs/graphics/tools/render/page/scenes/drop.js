@@ -4,7 +4,7 @@ import { FONT } from "../common/text.js";
 export const kind = "canvas";
 export const quality = { supersample: 2, blur: 5 };
 export const defaults = {
-  items: ["송금", "💸", "자동이체", "적금", "🎉", "카드", "100%", "계좌", "환전", "✨", "투자", "대출"],
+  items: ["Idea", "💸", "Draft", "Edit", "🎉", "Cut", "100%", "Mix", "Color", "✨", "Sound", "Share"],
   at: 0.1,
   every: 0.12,
   from: "top",

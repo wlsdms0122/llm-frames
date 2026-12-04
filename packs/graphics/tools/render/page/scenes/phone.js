@@ -145,7 +145,7 @@ function roundedPath(context, x, y, width, height, radius) {
   context.roundRect(x, y, width, height, radius);
 }
 
-// The screen when there is no media: a banking app's home in blue.
+// The screen when there is no media: an app's home in blue.
 function placeholder(context) {
   const [width, height] = PICTURE;
   const gradient = context.createLinearGradient(0, 0, width, height);
@@ -156,11 +156,11 @@ function placeholder(context) {
   context.textBaseline = "alphabetic";
   context.fillStyle = "#ffffff";
   context.font = `800 120px ${FONT}`;
-  context.fillText("내 자산", 90, 420);
+  context.fillText("Overview", 90, 420);
   context.fillStyle = "rgba(255, 255, 255, 0.7)";
   context.font = `500 56px ${FONT}`;
-  context.fillText("오늘도 차곡차곡", 90, 510);
-  ["계좌", "카드", "적금", "투자"].forEach((name, index) => {
+  context.fillText("Everything in one place", 90, 510);
+  ["Projects", "Tasks", "Notes", "Files"].forEach((name, index) => {
     const top = 640 + index * 420;
     context.fillStyle = "#ffffff";
     roundedPath(context, 70, top, width - 140, 360, 56);
@@ -178,7 +178,7 @@ function placeholder(context) {
     context.fillText(name, 340, top + 150);
     context.fillStyle = "#191f28";
     context.font = `800 76px ${FONT}`;
-    context.fillText("1,234,500원", 340, top + 250);
+    context.fillText("1,234", 340, top + 250);
   });
 }
 

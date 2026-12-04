@@ -5,6 +5,7 @@ import { extname, join, resolve, sep } from "node:path";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json",
@@ -27,9 +28,9 @@ const TYPES = {
 };
 
 // Serves a render's pages on 127.0.0.1: the tool's page code under /p/, its libraries under /v/, the directory of
-// each file the arguments name under /a/<index>/, and the page of each scene under /page/<id>. Video is served with
-// byte ranges, which seeking it needs. A request addressed to any other host than its own is refused, so a site whose
-// name is made to point at 127.0.0.1 reads nothing.
+// each scene module and each file the arguments name under /a/<index>/, and the page of each scene under /page/<id>.
+// Video is served with byte ranges, which seeking it needs. A request addressed to any other host than its own is
+// refused, so a site whose name is made to point at 127.0.0.1 reads nothing.
 export async function serve({ page, vendor, mounts }) {
   const documents = new Map();
   const missing = new Set();

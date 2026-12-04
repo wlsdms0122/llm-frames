@@ -1,4 +1,4 @@
 {
-  "description": "Fills each graphics/render request, standing where media does, with the image sequence its scene draws: kinetic text, counters, charts, icon morphs, confetti, falling chips, transition wipes, a moving backdrop, a 3D phone, a glTF model or a Lottie animation",
+  "description": "Fills each graphics/render request, standing where media does, with the image sequence its scene draws: kinetic text, counters, charts, icon morphs, confetti, falling chips, transition wipes, a moving backdrop, a 3D phone, a glTF model, a Lottie animation or a scene module of the user's",
   "run": "render"
 }
