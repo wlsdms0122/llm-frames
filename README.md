@@ -40,12 +40,16 @@ The executable is `source/frames/.build/release/frames`, with `Frames_FramesComm
 ```sh
 source/tracking/build.sh
 source/ocr/build.sh
+source/graphics/build.sh
 frames install "$PWD/packs/tracking"
 frames install "$PWD/packs/ocr"
+frames install "$PWD/packs/graphics"
 frames packs
 ```
 
 Tracking a target and finding text on screen are tools of the packs `tracking` and `ocr` in [`packs/`](packs/) ([Tools](#tools)). Each holds a program built from source beside frames, which is built before its pack is installed, and a script that fills requests with what that program gives.
+
+Motion graphics drawn in a browser are the tool of the pack `graphics`, whose build copies the JavaScript libraries its scenes use from `source/graphics` into the pack. It runs with Node 22 or later and Google Chrome.
 
 A pack is installed after the packs it requires ([PACK.md](document/PACK.md)). The other packs there, `film` and `text`, are installed the same way.
 
@@ -218,6 +222,7 @@ The other tools fill requests. A request is an object with the key `tool` that s
 - `ocr/find-text` fills each area written as `{"tool": "ocr/find-text", "text": "Total", "padding": 8}` with the rectangle `ocr/recognize` finds for that text on the frame the area takes effect on, so `frames ocr/find-text /path/to/edit.json | frames render - -o /path/to/out/edit.mp4` renders it ([ocr/find-text](packs/ocr/tools/find-text/README.md)).
 - `tracking/follow` fills each `motion` written as `{"tool": "tracking/follow", "target": "area"}` with motion data from the samples `tracking/track` prints for its target, tracked from the frame the clip's instant shows. The request picks the parts of the motion the clip takes, the tracker, where the target is again after the tracker loses it, and what the frames between two runs tracked are written as, and the tool tells on standard error where a target was lost ([tracking/follow](packs/tracking/tools/follow/README.md)).
 - `text/counter`, of the pack `text`, fills each `media` written as `{"tool": "text/counter", "to": 12840, "duration": 3, "title": {...}}` with a compound clip of titles that count to that number, one title for each number shown, since a title's text does not change over time ([text/counter](packs/text/tools/counter/README.md)).
+- `graphics/render`, of the pack `graphics`, fills each `media` written as `{"tool": "graphics/render", "scene": "confetti", "duration": 3}` with an image sequence of that scene drawn in headless Chrome: a wipe, confetti, a flowing backdrop, a rolling number, a chart that draws itself, kinetic type, or chips that fall and pile up. Drawn frames are kept in a cache and found there for the same request ([graphics/render](packs/graphics/tools/render/README.md)).
 
 A target named by its text is the clip's own `area` holding an `ocr/find-text` request, which the motion request names with `"target": "area"`, so `ocr/find-text` runs first: `frames ocr/find-text /path/to/edit.json | frames tracking/follow - | frames render - -o /path/to/out/edit.mp4`.
 

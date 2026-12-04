@@ -268,6 +268,8 @@ frames/
   source/ocr/              the Swift package of the tool ocr/recognize, which build.sh puts in packs/ocr,
                            and in Tests/tools/find-text/ the check of ocr/find-text on recorded output
   source/text/             in Tests/tools/counter/ the check of text/counter, a script kept in packs/text
+  source/graphics/         the pinned JavaScript libraries of graphics/render, which build.sh copies into packs/graphics,
+                           and in Tests/ its checks, which render in Chrome
   source/tool-support/     what the tools of tracking and ocr share: the Swift package ToolSupport, which runs frames
                            commands, reads the picture stream and reads and writes JSON, and which the two packages
                            above depend on by path, python/tool_support.py, which the two build.sh copy beside

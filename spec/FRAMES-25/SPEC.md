@@ -127,7 +127,7 @@ frames ships no form, since a form is a purpose. Forms are packs kept outside fr
 
 Among the how-tos:
 
-- **motion-graphics:** making graphics outside frames. Write HTML, render it to a PNG sequence with alpha in a headless browser, and bring it in as `{"kind": "imageSequence", "directory": ..., "fps": ...}` media.
+- **motion-graphics:** making graphics outside frames. Request a scene of `graphics/render`, or write HTML, render it to a PNG sequence with alpha in a headless browser, and bring it in as `{"kind": "imageSequence", "directory": ..., "fps": ...}` media.
 - **effects:** an effect beyond the filter ops (particles, a glitch, a shader of one's own) is made outside. Render it as a video with alpha and lay it over with a `blend`, or `extract` the frames of the clip's media file over its range, process them, and point the clip's `media` at the result.
 
 ### Requests
@@ -149,7 +149,7 @@ Among the how-tos:
 
 A key keeps one meaning: `motion` is the clip's motion, and what stands there is motion data or the hole that will hold it, as what stands at `area` is a rectangle or the hole that will hold one.
 
-Two packs kept in the frames repository hold tools that fill requests ([Tools](#tools)): `ocr/find-text` fills an area wherever one stands (a `crop`, an `area`, a mask's `area`, the `area` of a point) on a clip or a keyframe with the rect area `ocr/recognize` finds for its text on the frame the area takes effect on, and `tracking/follow` fills a clip's `motion` with the motion data `tracking/track` gives for its target. A third pack there, `text`, holds `text/counter`, which fills a `media` with a compound clip of titles that count from one number to another, a title for each number shown, since a title's text is one for its whole clip ([FRAMES-4](../FRAMES-4/SPEC.md)). The arguments each takes, how it reads frames' reports and what it reports of its run are the tool's own and are given in its pack's README, since frames reads only the value it writes.
+Two packs kept in the frames repository hold tools that fill requests ([Tools](#tools)): `ocr/find-text` fills an area wherever one stands (a `crop`, an `area`, a mask's `area`, the `area` of a point) on a clip or a keyframe with the rect area `ocr/recognize` finds for its text on the frame the area takes effect on, and `tracking/follow` fills a clip's `motion` with the motion data `tracking/track` gives for its target. A third pack there, `text`, holds `text/counter`, which fills a `media` with a compound clip of titles that count from one number to another, a title for each number shown, since a title's text is one for its whole clip ([FRAMES-4](../FRAMES-4/SPEC.md)). A fourth, `graphics`, holds `graphics/render`, which fills a `media` with an image sequence of a motion graphic scene drawn in a headless browser. The arguments each takes, how it reads frames' reports and what it reports of its run are the tool's own and are given in its pack's README, since frames reads only the value it writes.
 
 ## Interactions
 
