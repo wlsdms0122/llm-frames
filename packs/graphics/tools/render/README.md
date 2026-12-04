@@ -1,6 +1,6 @@
 # graphics/render
 
-Fills each `graphics/render` request of a document with an image sequence it draws: kinetic text, a rolling counter, a chart that draws itself, line icons that change into one another, confetti, falling chips, a transition wipe, a drifting backdrop.
+Fills each `graphics/render` request of a document with an image sequence it draws: kinetic text, a rolling counter, a chart that draws itself, line icons that change into one another, confetti, falling chips, a transition wipe, a drifting backdrop, a phone or a glTF model turning under studio lights, a Lottie animation.
 
 A request stands where media does and names a scene, its duration and its arguments. The tool draws the scene in headless Chrome, frame by frame, into a directory of PNG or JPEG files, and replaces the request with `{"kind": "imageSequence", "directory": <dir>, "fps": <fps>}`. The clip that carries it is one clip, with its own `position`, `scale`, `opacity`, animation and `parent`.
 
@@ -40,7 +40,7 @@ The options frames writes before a tool's name (`--theme`, `--renderer` and the 
 | Key | Meaning |
 | --- | --- |
 | `tool` | `"graphics/render"`. Required |
-| `scene` | `sweep`, `confetti`, `backdrop`, `counter`, `chart`, `kinetic`, `morph` or `drop`. Required |
+| `scene` | `sweep`, `confetti`, `backdrop`, `counter`, `chart`, `kinetic`, `morph`, `drop`, `phone`, `model` or `lottie`. Required |
 | `duration` | the seconds the scene lasts, above 0. Required |
 | `size` | the picture's `[width, height]` in pixels, whole numbers from 1 to 16384. Default: the `format.size` of the sequence the request is in |
 | `fps` | the frames a second it is drawn at, above 0. Default: the `format.fps` of the sequence the request is in |
@@ -56,7 +56,7 @@ The options frames writes before a tool's name (`--theme`, `--renderer` and the 
 
 | Scene | `supersample` | `blur` |
 | --- | --- | --- |
-| `sweep`, `confetti`, `drop` | 2 | 5 |
+| `sweep`, `confetti`, `drop`, `phone`, `model`, `lottie` | 2 | 5 |
 | `kinetic`, `morph` | 1 | 3 |
 | `counter`, `chart`, `backdrop` | 1 | 1 |
 
@@ -69,7 +69,8 @@ The options frames writes before a tool's name (`--theme`, `--renderer` and the 
 - **Colours** are CSS colour strings, such as `"#3182F6"` or `"rgba(0, 0, 0, 0.5)"`.
 - **Font.** `counter`, `chart`, `kinetic`, `morph` and `drop` take `font`, a CSS font-family list of fonts installed on the system. Default `Pretendard, "Apple SD Gothic Neo", "Helvetica Neue", sans-serif`.
 - **Emphasis.** In `kinetic` lines, `**words**` are drawn in `accent` and `==words==` get a marker bar behind them. The marks themselves are not drawn.
-- **Files.** A string in `args` that is the absolute path of an existing file is served to the page with the directory it is in, and its size and modification time go into the cache key. For a `.gltf` or `.json` file, the files beside it (4 levels deep, 4000 files at most) go into the key too. The scenes of this version take no file.
+- **Studio.** `phone` and `model` are lit by `studio`: `dark` or `bright`, the same 12 by 8 by 12 room with walls `#0b0c0f` or `#d8dadf` and five glowing panels (a 5 by 2.2 soft box above at 5 times white, strips left and right at 3.6 and 2.6, a fill in front at 1.2 and a kick behind at 1.6), blurred into a reflection environment, or the absolute path of an equirectangular `.hdr` image used as that environment. Its strength is `light`.
+- **Files.** A string in `args` that is the absolute path of an existing file is served to the page with the directory it is in, and its size and modification time go into the cache key. For a `.gltf` or `.json` file, the files beside it (4 levels deep, 4000 files at most) go into the key too. `phone` takes files as `media` and `studio`, `model` as `file` and `studio`, and `lottie` as `file`.
 
 ### sweep
 
@@ -238,10 +239,82 @@ Text chips and emoji that fall one by one from above the picture, bounce, roll a
 | `font` | the font list. Default the shared font |
 | `shadow` | a soft shadow under each chip. Default `true` |
 
+### phone
+
+A phone model built in code that shows a screenshot or a screen recording and turns under studio lights.
+
+| Key | Meaning |
+| --- | --- |
+| `media` | the absolute path of a `.png` or `.jpg` screenshot or a `.mp4`, `.mov` or `.webm` recording. Default none: a placeholder screen |
+| `in` | the second of the recording the clip starts on. Default 0 |
+| `speed` | a multiplier of the recording's playback. Default 1 |
+| `crop` | the part of the media shown, `[x, y, width, height]` in media pixels. Default the whole of it |
+| `move` | `hero`, `turn`, `orbit`, `float`, `tilt` or `still` (below). Default `hero` |
+| `keys` | a path of keys (`at`, `ease` and any of `rx`, `ry`, `rz` in degrees, `x`, `y` in phone heights, `s` the scale), which replaces `move`. Default none |
+| `finish` | `natural`, `black`, `white`, `desert`, `blue` or a CSS colour for both frame and back. Default `natural` |
+| `fit` | the share of the picture's height the phone fills at rest, above 0. Default 0.8 |
+| `island` | a black camera pill over the top of the screen. Default `false` with media, `true` without |
+| `light` | a multiplier of the studio light and the key light, from 0. Default 1 |
+| `studio` | the studio (Shared arguments). Default `dark` |
+
+- **The model** is 71.5 x 149.6 x 8.25 mm: a metal frame, a back plate in the finish's back colour, a black glass front, a 1206 x 2622 screen that takes no light, a glass over the screen that adds only the studio's reflection, five side buttons and a camera island with three lenses. The frame and back colours of the finishes are natural `#b9b4aa`/`#cbc7bf`, black `#3a3a3d`/`#2b2b2e`, white `#dddbd6`/`#efeeeb`, desert `#c6ab8f`/`#d8c4ae`, blue `#4b5a6e`/`#5b6b81`.
+- **The screen** is the `crop` of the media scaled to cover 1206 x 2622 and centred, the overflowing side cut, over black. `island` draws a 380 x 112 pill of radius 56, 34 pixels from the top.
+- **The recording** moves with the frame's time alone: frame f shows it at `in` + f / `fps` x `speed`, held 1 ms before its end. Motion blur blurs the phone's movement, never the recording.
+- **The camera** has a 24 degree field of view and looks straight at the phone from max(1.496 / (`fit` x 2 tan 12°), 0.715 / (min(0.9, `fit` + 0.05) x 2 tan 12° x width / height)), in units of 0.1 m. A tall picture fits the phone's height, a wide one its width.
+- **The light** is the studio at `light` and a white key light of 1.6 x `light` from (−2.5, 3, 4), with neutral tone mapping.
+- **Moves.** Rotation is y, then x, then z. D is the duration and k1 = min(1.6, 0.55 D).
+  - `hero`: from ry −44, rx 18, rz −7, y −1.15, s 0.9 to ry −14, rx 5, rz −1.5, y 0, s 1 at k1 (`expoOut`), then to ry 7, rx 2, rz 0, y 0.012, s 1.03 at D (`sineInOut`). It rises fast and drifts slowly.
+  - `turn`: from ry 196, rx 10, rz 2, s 0.94 to ry −10, rx 4, rz 0, s 1 at min(2.2, 0.7 D) (`expoInOut`), then to ry 4, rx 2, s 1.02 at D (`sineInOut`).
+  - `orbit`: ry −30 to 330 over D, linear, with rx 8.
+  - `tilt`: from ry −26, rx 7, rz −2, s 1 to ry −16, rx 4, rz −1, s 1.03 at D (`sineInOut`).
+  - `float`: ry 9 sin(2πt/6), rx 4 + 2 sin(2πt/4.5), y 0.012 sin(2πt/3.2).
+  - `still`: facing the camera.
+
+### model
+
+A glTF model (`.glb` or `.gltf`) centred and fitted to the frame in a lit studio, turning or posed along a path, with a soft contact shadow under it.
+
+| Key | Meaning |
+| --- | --- |
+| `file` | the model, the absolute path of a `.glb` or `.gltf` file. The files a `.gltf` names beside it are served with it. Required |
+| `move` | `turntable`, `hero`, `float`, `pop` or `still`. Default `turntable` |
+| `keys` | a path of keys `{"at", "rx", "ry", "rz", "x", "y", "s", "ease"}` in place of `move`: degrees, `x` and `y` in model heights, `s` a scale. Default none |
+| `turn` | degrees the model is turned about its vertical axis before any move, to choose its front. Default 0 |
+| `tilt` | degrees the camera looks down from above the model, between −90 and 90. Default 12 |
+| `fit` | the share of the frame the model's bounding sphere reaches, above 0. Default 0.72 |
+| `studio` | the studio (Shared arguments). Default `bright` |
+| `light` | the strength of the light, 0 or more. Default 1 |
+| `shadow` | a soft shadow on the floor under the model. Default `true` |
+| `play` | the name or index of an animation in the file, set to the frame's time. Default none |
+
+- **Fitting.** The centre of the model's bounding box goes to the origin and the model is scaled by 1 / max(height, 0.8 x width, 0.8 x depth), measured in the file's rest pose. Hm is its height after that and R half the diagonal of its box.
+- **Camera.** A 26 degree vertical field of view looks at the origin from `tilt` degrees above, at a distance of max(R / (`fit` tan 13°), R / (`fit` tan 13° x width / height)).
+- **Light.** The studio at `light`, with a directional light of 1.2 x `light` from (−2, 4, 3).
+- **Shadow.** An ellipse 2.2 R wide and 1.4 R deep on the floor at −Hm / 2: black at 42% in the middle, 16% halfway out, nothing at the edge. It moves and scales with the model and does not turn with it.
+- **Moves.** Rotation is applied y, then x, then z, and `x`, `y` are in units of Hm. `turntable`: ry from −20 at 0 s to −20 + min(360, 50 x `duration`) at the end, linear, so 50 degrees a second and never past a full turn. `hero`: ry −70, y −0.9, s 0.85 at 0 s; ry −12, y 0, s 1 at min(1.6, 0.55 x `duration`) (`expoOut`); ry 10, s 1.03 at the end (`sineInOut`). `pop`: s 0.001, ry −40 at 0 s; s 1, ry 0 at min(0.7, 0.4 x `duration`) (`spring`); ry 12 at the end (`sineInOut`). `float`: ry 14 sin(2πt / 5), rx 3 sin(2πt / 4), y 0.02 sin(2πt / 3). `still`: front on.
+- **Glass.** A material that transmits light is drawn as clear glass instead: no transmission, opacity at most 0.18, roughness at most 0.05, no depth write, because the transparent background behind it would draw black.
+- **Animation.** With `play`, the clip is set to the frame's time, repeating, and each frame stays a function of its time. A name or index the file does not have stops, naming the animations it has.
+
+### lottie
+
+A Lottie animation (JSON) drawn with lottie-web's canvas renderer at its own frame for the time, in between whole frames too.
+
+| Key | Meaning |
+| --- | --- |
+| `file` | the absolute path of a Lottie JSON file. Images it names are read from beside it. A `.lottie` archive is not read: give the JSON inside it. Required |
+| `fit` | `contain` (the whole animation, with transparent bars where the aspect differs) or `cover` (fills the picture, cropped). Default `contain` |
+| `speed` | the playback rate. Default 1 |
+| `from` | the Lottie frame drawn at 0 seconds. Default the animation's first frame, `ip` |
+| `loop` | `true` plays round and round, `false` holds the last frame. Default `false` |
+| `tint` | a colour every visible pixel is turned to, alpha kept, for one-colour icons. Default none |
+
+- The Lottie frame at time t is `from` + t x `fr` x `speed`, with `fr` the frame rate in the JSON. It is not rounded: lottie-web draws in between whole frames.
+- With `loop` the frame wraps round [`ip`, `op`), a loop of `op` − `ip` frames, as lottie-web plays one. Without it the frame is held at `ip` before the start and at `op` − 1 after the end.
+- `tint` paints the colour over the picture with the picture's own alpha (`source-in`), so a translucent tint also lowers the alpha.
+
 ## What it does not cover
 
-- The scenes `phone`, `model` and `lottie`: they are not in this version.
-- A scene's own code from the user: the scenes are the seven above.
+- A scene's own code from the user: the scenes are the ten above.
 
 ## Check
 
@@ -249,3 +322,5 @@ Text chips and emoji that fall one by one from above the picture, bounce, roll a
 source/graphics/build.sh
 node --test --test-concurrency=1 'source/graphics/Tests/*.test.js'
 ```
+
+The tests of `phone` make their recording with `swift` (Xcode or its command line tools), and those of `lottie` read the test animations `build.sh` installs in `source/graphics/node_modules/lottie-web`.
