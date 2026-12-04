@@ -1,0 +1,250 @@
+import { createHash } from "node:crypto";
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { sampleTimes } from "../page/common/sampling.js";
+import { launch } from "./chrome.js";
+import { TOOL, collect, plan } from "./requests.js";
+import { serve } from "./server.js";
+import { Stop, quoted } from "./stop.js";
+
+const HERE = dirname(dirname(fileURLToPath(import.meta.url)));
+const PAGE = join(HERE, "page");
+const VENDOR = join(HERE, "vendor");
+const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const CACHE = join(homedir(), "Library", "Caches", "frames-graphics");
+const PAGES = 4;
+const FRAMES_PER_PAGE = 20;
+// The options of frames written before a tool's name, which frames passes on to it.
+const GLOBAL_OPTIONS = ["--theme", "--decoder", "--renderer", "--mixer", "--encoder", "--shaper", "--memory"];
+
+const USAGE = `frames ${TOOL} [--cache <dir>] [--chrome <path>] [--pages <n>] <document.json | ->
+
+Prints the document with every request for ${TOOL}, standing where media does, replaced by the image sequence
+it draws:
+
+  "media": {"tool": "${TOOL}", "scene": "counter", "duration": 3, "args": {"to": 12840}}
+
+  scene       the scene to draw: backdrop, chart, confetti, counter, drop, kinetic, sweep
+  duration    the seconds the scene lasts, above 0
+  size        the picture's [width, height] in pixels. Default: the format size of the sequence the request is in
+  fps         the frames a second it is drawn at. Default: the format fps of the sequence the request is in
+  args        the scene's arguments, each with its default (README.md)
+  quality     {supersample, blur, shutter, draft}. Default: the scene's
+
+A request for any other tool is left as written.
+
+  <document.json | ->  The document, as an absolute path, or - for standard input.
+  --cache <dir>        Where drawn sequences are kept and found again. Default: ~/Library/Caches/frames-graphics
+  --chrome <path>      The Chrome executable that draws. Default: ${CHROME}
+  --pages <n>          The pages that draw one request at once, each over its own run of frames. Default: ${PAGES}
+  --help               Prints this help.`;
+
+function parse(argv) {
+  const options = { cache: CACHE, chrome: CHROME, pages: PAGES, document: null };
+  for (let index = 0; index < argv.length; index++) {
+    const argument = argv[index];
+    if (argument === "--help" || argument === "-h") return null;
+    if (GLOBAL_OPTIONS.includes(argument)) {
+      index++;
+    } else if (["--cache", "--chrome", "--pages"].includes(argument)) {
+      const value = argv[++index];
+      if (value === undefined) throw new Stop(`${argument} needs a value`);
+      if (argument === "--pages") {
+        if (!/^[1-9][0-9]*$/.test(value)) throw new Stop(`--pages: expected a whole number above 0, found ${quoted(value)}`);
+        options.pages = Number(value);
+      } else {
+        if (!value.startsWith("/")) throw new Stop(`${argument} ${quoted(value)} is not an absolute path, and paths are absolute`);
+        options[argument.slice(2)] = value;
+      }
+    } else if (argument.startsWith("--")) {
+      throw new Stop(`unknown option ${argument}`);
+    } else if (options.document !== null) {
+      throw new Stop(`one document is taken, and ${argument} is a second`);
+    } else {
+      options.document = argument;
+    }
+  }
+  if (options.document === null) throw new Stop("a document is needed, as an absolute path or -");
+  if (options.document !== "-" && !options.document.startsWith("/")) {
+    throw new Stop(`<document.json> ${quoted(options.document)} is not an absolute path, and paths are absolute`);
+  }
+  return options;
+}
+
+async function load(document) {
+  let text;
+  try {
+    text = document === "-" ? await readStream(process.stdin) : await readFile(document, "utf8");
+  } catch (error) {
+    throw new Stop(`cannot read ${document}: ${error.message}`);
+  }
+  if (document === "-" && !text.trim()) throw new Stop("standard input is empty, so there is no document to read");
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    throw new Stop(`${document} is not JSON: ${error.message}`);
+  }
+  if (!value || typeof value !== "object" || value.kind !== "sequence") throw new Stop(`${document} is not a sequence document`);
+  return value;
+}
+
+async function readStream(stream) {
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+// A hash of the code that draws: the tool's files and the versions of its libraries, so a change to either draws
+// again.
+async function codeHash() {
+  const hash = createHash("sha256");
+  const files = [join(HERE, "render"), join(VENDOR, "versions.json")];
+  async function walk(directory) {
+    for (const entry of (await readdir(directory, { withFileTypes: true })).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) await walk(path);
+      else files.push(path);
+    }
+  }
+  await walk(join(HERE, "lib"));
+  await walk(PAGE);
+  for (const file of files) {
+    hash.update(relative(HERE, file));
+    hash.update(await readFile(file).catch(() => Buffer.alloc(0)));
+  }
+  return hash.digest("hex");
+}
+
+function html(plan) {
+  const config = {
+    scene: plan.scene,
+    width: plan.width,
+    height: plan.height,
+    fps: plan.fps,
+    frames: plan.frames,
+    duration: plan.duration,
+    supersample: plan.supersample,
+    encoding: plan.encoding,
+    args: plan.args,
+  };
+  const imports = { three: "/v/three/build/three.module.js", "three/addons/": "/v/three/examples/jsm/" };
+  return `<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html, body { margin: 0; background: transparent; overflow: hidden; } #root { position: relative; overflow: hidden; }</style>
+<script>window.__config = ${JSON.stringify(config).replace(/</g, "\\u003c")};</script>
+<script src="/p/clock.js"></script>
+<script type="importmap">${JSON.stringify({ imports })}</script>
+<script type="module" src="/p/host.js"></script>
+</head><body><div id="root"></div></body></html>`;
+}
+
+function ranges(frames, pages) {
+  const count = Math.max(1, Math.min(pages, Math.ceil(frames / FRAMES_PER_PAGE)));
+  return Array.from({ length: count }, (_, index) => [
+    Math.round((frames * index) / count),
+    Math.round((frames * (index + 1)) / count),
+  ]);
+}
+
+function failure(plan, page, server, error) {
+  const notes = [...page.errors];
+  if (server.missing.size) notes.push(`not found: ${[...server.missing].join(", ")}`);
+  return new Stop(`${plan.where}: the scene ${quoted(plan.scene)} failed: ${error.message}${notes.length ? ` (${notes.join("; ")})` : ""}`);
+}
+
+async function drawRange(plan, [first, end], context, url, directory) {
+  const page = await context.browser.page(plan.width, plan.height, plan.kind === "dom" ? plan.supersample : 1);
+  try {
+    await page.open(url);
+    await page.evaluate("window.__ready").catch((error) => {
+      throw failure(plan, page, context.server, error);
+    });
+    for (let frame = first; frame < end; frame++) {
+      const times = sampleTimes(frame, plan.fps, plan.blur, plan.shutter);
+      let data;
+      try {
+        if (plan.kind === "canvas") {
+          data = await page.evaluate(`window.__frame(${frame}, ${JSON.stringify(times)})`);
+        } else {
+          const shots = [];
+          for (const time of times) {
+            await page.evaluate(`window.__seek(${time}, ${frame})`);
+            shots.push(await page.screenshot());
+          }
+          data = shots.length === 1 && plan.supersample === 1 ? shots[0] : await page.evaluate(`window.__average(${JSON.stringify(shots)})`);
+        }
+      } catch (error) {
+        throw error instanceof Stop ? error : failure(plan, page, context.server, new Error(`at frame ${frame}: ${error.message}`));
+      }
+      const name = `${String(frame).padStart(5, "0")}.${plan.encoding === "jpeg" ? "jpg" : "png"}`;
+      await writeFile(join(directory, name), Buffer.from(data, "base64"));
+    }
+  } finally {
+    await page.close().catch(() => {});
+  }
+}
+
+async function exists(path) {
+  return (await stat(path).catch(() => null)) !== null;
+}
+
+// The directory that holds the request's frames, drawn unless the cache already holds them.
+async function draw(plan, context, options) {
+  const directory = join(options.cache, plan.key);
+  if (await exists(directory)) {
+    process.stderr.write(`${TOOL}: ${plan.where}: ${plan.scene}, ${plan.frames} frames found in ${directory}\n`);
+    return directory;
+  }
+  const started = performance.now();
+  context.browser ??= await launch(options.chrome);
+  const partial = `${directory}.partial-${process.pid}`;
+  await rm(partial, { recursive: true, force: true });
+  await mkdir(partial, { recursive: true });
+  try {
+    const url = context.server.add(plan.key, html(plan));
+    await Promise.all(ranges(plan.frames, options.pages).map((range) => drawRange(plan, range, context, url, partial)));
+    await rename(partial, directory).catch(async (error) => {
+      if (!(await exists(directory))) throw error;
+    });
+  } finally {
+    await rm(partial, { recursive: true, force: true });
+  }
+  const seconds = ((performance.now() - started) / 1000).toFixed(1);
+  process.stderr.write(`${TOOL}: ${plan.where}: ${plan.scene}, ${plan.frames} frames drawn in ${seconds} s into ${directory}\n`);
+  return directory;
+}
+
+export async function main(argv) {
+  let context = null;
+  try {
+    const options = parse(argv);
+    if (options === null) {
+      process.stdout.write(`${USAGE}\n`);
+      return 0;
+    }
+    const document = await load(options.document);
+    const found = collect(document);
+    if (found.length) {
+      const code = await codeHash();
+      const mounts = [];
+      const plans = [];
+      for (const request of found) plans.push(await plan(request, { scenes: join(PAGE, "scenes"), code, mounts }));
+      context = { browser: null, server: await serve({ page: PAGE, vendor: VENDOR, mounts }) };
+      for (const [index, each] of plans.entries()) {
+        const directory = await draw(each, context, options);
+        found[index].holder[found[index].key] = { kind: "imageSequence", directory, fps: each.fps };
+      }
+    }
+    process.stdout.write(`${JSON.stringify(document, null, 2)}\n`);
+    return 0;
+  } catch (error) {
+    process.stderr.write(`${TOOL}: ${error instanceof Stop ? error.message : error.stack}\n`);
+    return 1;
+  } finally {
+    await context?.browser?.close();
+    await context?.server.close();
+  }
+}
