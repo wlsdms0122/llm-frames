@@ -140,7 +140,7 @@ class Page {
     const result = await this.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
     if (result.exceptionDetails) {
       const details = result.exceptionDetails;
-      throw new Error(details.exception?.description ?? details.text);
+      throw new Error(details.exception?.value ?? details.exception?.description ?? details.text);
     }
     return result.result.value;
   }
