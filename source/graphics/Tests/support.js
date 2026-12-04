@@ -1,10 +1,10 @@
 import { execFile } from "node:child_process";
 import { rmSync } from "node:fs";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { inflateSync } from "node:zlib";
+import { crc32, deflateSync, inflateSync } from "node:zlib";
 
 export const TOOL = join(dirname(fileURLToPath(import.meta.url)), "../../../packs/graphics/tools/render");
 export const RENDER = join(TOOL, "render");
@@ -105,4 +105,39 @@ export function covered(image, threshold = 0) {
   let count = 0;
   for (let at = 3; at < image.data.length; at += 4) if (image.data[at] > threshold) count++;
   return count;
+}
+
+// Writes an RGB PNG of `width` by `height` whose pixel at x, y is `colourAt(x, y)`, [red, green, blue] from 0 to 255.
+export async function writePicture(file, width, height, colourAt) {
+  const rows = Buffer.alloc(height * (width * 3 + 1));
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) rows.set(colourAt(x, y), y * (width * 3 + 1) + 1 + x * 3);
+  }
+  const chunk = (type, body) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(body.length);
+    head.write(type, 4, "latin1");
+    const tail = Buffer.alloc(4);
+    tail.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), body])));
+    return Buffer.concat([head, body, tail]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  await writeFile(file, Buffer.concat([signature, chunk("IHDR", header), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]));
+}
+
+// Writes an H.264 mp4 of `width` by `height` at `fps` whose frames are solid `colours`, each held for one second, with
+// colours.swift, which needs `swift`.
+export function writeVideo(file, width, height, fps, colours) {
+  const hex = (colour) => colour.map((value) => value.toString(16).padStart(2, "0")).join("");
+  const script = join(dirname(fileURLToPath(import.meta.url)), "colours.swift");
+  return new Promise((resolve, reject) => {
+    execFile("swift", ["-suppress-warnings", script, file, String(width), String(height), String(fps), ...colours.map(hex)], (error, _, stderr) => {
+      if (error) reject(new Error(`cannot write the test video: ${stderr}`));
+      else resolve();
+    });
+  });
 }

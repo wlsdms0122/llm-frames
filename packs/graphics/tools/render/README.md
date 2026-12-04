@@ -1,6 +1,6 @@
 # graphics/render
 
-Fills each `graphics/render` request of a document with an image sequence it draws: kinetic text, a rolling counter, a chart that draws itself, line icons that change into one another, confetti, falling chips, a transition wipe, a drifting backdrop, a phone or a glTF model turning under studio lights, a Lottie animation, or a scene module of your own.
+Fills each `graphics/render` request of a document with an image sequence it draws: kinetic text, a rolling counter, a chart or a donut that draws itself, line icons that change into one another, confetti, falling chips, a transition wipe, a drifting backdrop, a phone or a glTF model turning under studio lights, a desktop or browser window showing a screenshot or a screen recording, a Lottie animation, or a scene module of your own.
 
 A request stands where media does and names a scene, its arguments and, where its clip does not give it, its duration. The tool draws the scene in headless Chrome, frame by frame, into a directory of PNG or JPEG files, and replaces the request with `{"kind": "imageSequence", "directory": <dir>, "fps": <fps>}`. The clip that carries it is one clip, with its own `position`, `scale`, `opacity`, animation and `parent`.
 
@@ -43,7 +43,7 @@ What the tool cannot fill stops with `graphics/render: <place>: <reason>` on sta
 | Key | Meaning |
 | --- | --- |
 | `tool` | `"graphics/render"`. Required |
-| `scene` | `sweep`, `confetti`, `backdrop`, `counter`, `chart`, `kinetic`, `morph`, `drop`, `phone`, `model` or `lottie`, or the absolute path of a scene module, a `.js` file (Your own scene). Required |
+| `scene` | `sweep`, `confetti`, `backdrop`, `counter`, `chart`, `kinetic`, `morph`, `drop`, `phone`, `window`, `model` or `lottie`, or the absolute path of a scene module, a `.js` file (Your own scene). Required |
 | `duration` | the seconds the scene lasts, above 0. Default: the end of the media range its clip plays, the `source` end `frames timeline` gives the clip whose `media` the request is, so the scene runs from media time 0 to the last media time the clip shows and the frames before the clip's start are drawn and not shown. Where that range runs to the media's own end (a storyline clip without `out`, a single-time `at` without `out`, or `loop` without `out`) the length is not known and the request stops: `<place>.media: duration: the clip plays its media to the media's own end, so the scene's length is not known: write "duration"`. While a request has no `duration`, another tool's `media` request still in the document stops, naming it, to be filled first, since its length may set the clip's range. A given `duration` is not checked against the clip, whose media holds or loops past it as any media |
 | `size` | the picture's `[width, height]` in pixels, whole numbers from 1 to 16384. Default: the `format.size` of the sequence the request is in |
 | `fps` | the frames a second it is drawn at, above 0. Default: the `format.fps` of the sequence the request is in |
@@ -59,7 +59,7 @@ What the tool cannot fill stops with `graphics/render: <place>: <reason>` on sta
 
 | Scene | `supersample` | `blur` |
 | --- | --- | --- |
-| `sweep`, `confetti`, `drop`, `phone`, `model`, `lottie` | 2 | 5 |
+| `sweep`, `confetti`, `drop`, `phone`, `window`, `model`, `lottie` | 2 | 5 |
 | `kinetic`, `morph` | 1 | 3 |
 | `counter`, `chart`, `backdrop` | 1 | 1 |
 
@@ -69,11 +69,11 @@ What the tool cannot fill stops with `graphics/render: <place>: <reason>` on sta
 ## Shared arguments
 
 - **Ease.** An `ease` argument is one of `linear`, `in`, `out`, `inOut`, `expoOut`, `expoIn`, `expoInOut`, `quintOut`, `sineInOut`, `backOut`, `spring`. Each takes progress clamped to 0 to 1. `in`, `out` and `inOut` are cubic. The `expo` curves are 2^(10k − 10) moved and scaled to run from exactly 0 to exactly 1. `backOut` and `spring` overshoot once and settle.
-- **Colours** are the name of a colour of the theme the request's sequence resolves with, such as `"accent"`, `"text"` or a colour the document's `theme` adds, or CSS colour strings, such as `"#3182F6"` or `"rgba(0, 0, 0, 0.5)"`. A theme colour's name is taken before CSS, so a theme colour named `"blue"` is the theme's. Every colour argument takes them, those inside lists and items (`lines[].color`, `icons[].color`, `items[].color` and `items[].ink`) among them, and `phone`'s `finish` after its own names. A colour that is neither stops the scene: `<place>: the scene "counter" failed: accent: "acent" is neither a theme colour (accent, background, shadow, text) nor a CSS colour`.
+- **Colours** are the name of a colour of the theme the request's sequence resolves with, such as `"accent"`, `"text"` or a colour the document's `theme` adds, or CSS colour strings, such as `"#3182F6"` or `"rgba(0, 0, 0, 0.5)"`. A theme colour's name is taken before CSS, so a theme colour named `"blue"` is the theme's. Every colour argument takes them, those inside lists and items (`lines[].color`, `icons[].color`, `items[].color`, `items[].ink` and `chart`'s `data[].color`) among them, and `phone`'s `finish` after its own names. A colour that is neither stops the scene: `<place>: the scene "counter" failed: accent: "acent" is neither a theme colour (accent, background, shadow, text) nor a CSS colour`.
 - **Font.** `counter`, `chart`, `kinetic`, `morph` and `drop` take `font`, a CSS font-family list of fonts installed on the system. Default: the `font` of the theme the request's sequence resolves with, each family quoted, `"Helvetica Neue", "Apple SD Gothic Neo"` under the base theme, as a document's titles. Chrome sees the fonts installed on the system alone, so a family that only the `fonts/` folder of a pack holds is not drawn: give such a theme's requests a `font` installed on the system.
 - **Emphasis.** In `kinetic` lines, `**words**` are drawn in `accent` and `==words==` get a marker bar behind them. The marks themselves are not drawn.
 - **Studio.** `phone` and `model` are lit by `studio`: `dark` or `bright`, the same 12 by 8 by 12 room with walls `#0b0c0f` or `#d8dadf` and five glowing panels (a 5 by 2.2 soft box above at 5 times white, strips left and right at 3.6 and 2.6, a fill in front at 1.2 and a kick behind at 1.6), blurred into a reflection environment, or the absolute path of an equirectangular `.hdr` image used as that environment. Its strength is `light`.
-- **Files.** `phone` takes files as `media` and `studio`, `model` as `file` and `studio`, and `lottie` as `file`. Such an argument given as an absolute path stops unless a file is there. The file is served to the page with the directory it is in, and its size and modification time go into the cache key. For a `model` `.gltf` or a `lottie` `.json`, which name files beside them, the files in that directory, at any depth, go into the key too. A directory of more than 4000 files stops, so keep such a file in a folder of its own.
+- **Files.** `phone` takes files as `media` and `studio`, `window` as `media`, `model` as `file` and `studio`, and `lottie` as `file`. Such an argument given as an absolute path stops unless a file is there. The file is served to the page with the directory it is in, and its size and modification time go into the cache key. For a `model` `.gltf` or a `lottie` `.json`, which name files beside them, the files in that directory, at any depth, go into the key too. A directory of more than 4000 files stops, so keep such a file in a folder of its own.
 
 ### sweep
 
@@ -146,26 +146,33 @@ A number whose digits roll like an odometer from `from` to `to`, with an optiona
 
 ### chart
 
-A bar or line chart that draws itself, its value labels counting up with it: bars grow one after another, each starting when the one before is about half grown; the line draws from left to right with the area under it, and each dot pops in as the line reaches it.
+A bar, line or donut chart that draws itself, its values counting up with it: bars grow one after another, each starting when the one before is about half grown; the line draws from left to right with the area under it, and each dot pops in as the line reaches it; the donut's ring sweeps in clockwise from 12 o'clock.
 
 | Key | Meaning |
 | --- | --- |
-| `type` | `bar` or `line`. Default `bar` |
-| `data` | the values: numbers, labelled 1, 2, 3 and on, or `{"label", "value"}` objects. Default `[42, 58, 51, 73, 66, 94]` |
+| `type` | `bar`, `line` or `donut`. Default `bar` |
+| `data` | the values: numbers, labelled 1, 2, 3 and on, or `{"label", "value"}` objects, which may carry a `color` for their bar, dot or segment. A `donut`'s values are 0 or more. Default `[42, 58, 51, 73, 66, 94]` |
 | `at` | the seconds the drawing starts. Default 0.2 |
 | `dur` | the seconds the drawing takes, above 0. Default 1.4 |
-| `color` | the bars, the line and its dots. Default `"#3182F6"` |
-| `muted` | the bars and dot outlines other than `highlight`, where `highlight` is given. Default `"#D1D6DB"` |
-| `highlight` | the index from 0 of the bar or dot to stress: its value is larger and in `color`. Default none |
+| `color` | the bars, the line and its dots, and the donut's segments, where a data entry gives no `color` of its own. Default `"#3182F6"` |
+| `muted` | the bars, dot outlines and segments other than `highlight`, where `highlight` is given, and the colour a donut's segments move toward. Default `"#D1D6DB"` |
+| `highlight` | the index from 0 of the bar, dot or segment to stress: its value is larger and in its bar's, dot's or segment's colour, and a donut's centre shows its value. Default none |
 | `unit` | text after each value. Default none |
 | `decimals` | the digits after the decimal point of each value, a whole number from 0. Default 0 |
-| `values` | the values above the bars or dots. Default `true` |
-| `labels` | the labels under the axis. Default `true` |
+| `values` | the values above the bars or dots, or a donut's number in its centre and values in its legend. Default `true` |
+| `labels` | the labels under the axis, or a donut's legend. Default `true` |
 | `text` | the labels' and values' colour. Default `"#4E5968"` |
-| `radius` | the radius in pixels of the bars' two top corners. Default 14 |
+| `radius` | the radius in pixels of the bars' two top corners. Not for `line` or `donut`. Default 14 |
 | `pad` | the margin in pixels around the chart. Default 80 |
-| `max` | the top of the value axis, above 0. Default 1.15 × the largest value, or 1 where no value is above 0 |
+| `max` | the top of the value axis, above 0. Default 1.15 × the largest value, or 1 where no value is above 0. For a `donut`, the ring's full turn, at least the sum of the values. Default the sum, or 1 where it is 0 |
+| `thickness` | the donut ring's width as a share of its outer radius, above 0 and up to 1. Default 0.28 |
 | `font` | the font list. Default the shared font |
+
+- **The donut's turn is `max`**, by default the sum of the values. Each value is an arc of value / `max` of the turn, clockwise from 12 o'clock, in order. Where `max` is above the sum, the rest of the turn is the track, drawn in `#E5E8EB` from the start. So a progress ring is one value and a `max`, and parts of a whole are several values: `{"type": "donut", "data": [72], "max": 100, "unit": "%", "labels": false}` is a ring 72% full.
+- **Drawing.** The ring sweeps from 12 o'clock clockwise over `at` to `at` + `dur` on the line's `inOut` curve, each segment shown as the sweep passes it and its legend row fading in over 0.04 of the turn from the segment's start, every row whole by the end of the sweep. Each piece, a segment or the track, gives up 0.006 of the turn at each end, or a quarter of its length where that is less, so the pieces stand apart and a small value still shows; a lone segment has round ends, and in a ring of one value nothing gives up a gap. The centre shows the sum swept so far, or with `highlight` the highlight's part of it, counting up with `decimals` and `unit`, in `text` (in the highlight's colour with `highlight`), at max(the font size, 0.42 x the ring's inner radius).
+- **Colours.** A data entry's `color` colours its bar, dot or segment in place of `color`. Where `highlight` is given, every other one is in `muted`. Otherwise a donut's segment i of n without a `color` of its own is `color` mixed toward `muted` by i / n in sRGB, so one colour argument gives a monochrome donut.
+- **Layout.** With `labels`, the legend, a row for each value of a swatch, the label and with `values` the value, stands right of the ring in a landscape picture (width at least height) and under it in a portrait one, two font sizes away, the ring as large as fits and the two centred together inside `pad`. Without `labels` the ring fills the shorter side less `pad`, centred.
+- A value below 0 stops a `donut`, `data[1].value: expected a number of 0 or more, found -3`, and so does a `max` below the sum, `max: expected at least the sum of the values, 70, found 50`. A `max` within a relative 1e-9 of the sum is the sum, so values written to add up to `max` fill the ring.
 
 ### kinetic
 
@@ -271,6 +278,37 @@ A phone model built in code that shows a screenshot or a screen recording and tu
   - `orbit`: ry −30 to 330 over D, linear, with rx 8.
   - `tilt`: from ry −26, rx 7, rz −2, s 1 to ry −16, rx 4, rz −1, s 1.03 at D (`sineInOut`).
   - `float`: ry 9 sin(2πt/6), rx 4 + 2 sin(2πt/4.5), y 0.012 sin(2πt/3.2).
+  - `still`: facing the camera.
+
+### window
+
+A desktop or browser window that shows a screenshot or a screen recording, posed in 3D over a soft shadow on a transparent picture. Nothing is lit: every material shows its colours as they are, so the screen's pixels come out unchanged.
+
+| Key | Meaning |
+| --- | --- |
+| `media` | the absolute path of a `.png` or `.jpg` screenshot or a `.mp4`, `.mov` or `.webm` recording. A recording that cannot be moved to a frame's time in 10 s stops. Default none: a placeholder screen |
+| `in` | the second of the recording the clip starts on. Default 0 |
+| `speed` | a multiplier of the recording's playback. Default 1 |
+| `crop` | the part of the media shown, `[x, y, width, height]` in media pixels. Default the whole of it |
+| `chrome` | `browser`, a title bar with traffic lights and a rounded address field showing `url`; `app`, a title bar with traffic lights and `title` centred; or `none`, the screen alone. Default `browser` |
+| `url` | the text of the address field. Default `"example.com"` |
+| `title` | the text of an `app` bar. Default `""` |
+| `appearance` | the bar's colours, `light` or `dark`. Default `light` |
+| `move` | `rise`, `tilt`, `push`, `float` or `still` (below). Default `rise` |
+| `keys` | a path of keys (`at`, `ease` and any of `rx`, `ry`, `rz` in degrees, `x`, `y` in window heights, `s` the scale), which replaces `move`. Default none |
+| `fit` | the share of the picture's width the window fills at rest, above 0. Default 0.8 |
+| `shadow` | the opacity of the shadow under the window, from 0 to 1. 0 draws none. Default 0.35 |
+
+- **The screen** takes the aspect of the `crop`, or of the media, and its picture is that many pixels, scaled down to at most 3840 on the longer side. The media is drawn into it whole. The placeholder is a 1920 x 1080 dashboard of an app.
+- **The window** is one rounded rectangle, the bar over the screen in one picture, with a hairline border. Its sizes are given for a screen 1920 pixels wide and scale with the screen's width: a `browser` bar 88 pixels high and an `app` bar 56, corners of radius 20, a border of 2, traffic lights of radius 12 whose centres are 36, 76 and 116 from the left, `#ff5f57`, `#febc2e` and `#28c840`, an address field 0.42 of the width by 52 with corners of 14, and text of 26 pixels in the shared font list of `graphics/text.js`, 500 for the address and 600 for the title. Bar, field, text, the line under the bar and border are `#f2f2f4`, `#e3e3e6`, `#3c3c43`, `#d4d4d8` and black at 22% when `light`, and `#2c2c2e`, `#3a3a3c`, `#e5e5ea`, `#1c1c1e` and white at 16% when `dark`.
+- **The shadow** is a black rounded rectangle the window's size, blurred with a standard deviation of 36 and moved 28 down (pixels of a 1920 screen), on a plane just behind the window that turns and moves with it, at `shadow`.
+- **The recording** moves with the frame's time alone: frame f shows it at `in` + f / `fps` x `speed`, held 1 ms before its end. Motion blur blurs the window's movement, never the recording.
+- **The camera** has a 24 degree field of view and looks straight at the window, whose width is 1 and height H, from max(1 / (`fit` x 2 tan 12° x width / height), H / (min(0.9, `fit` + 0.05) x 2 tan 12°)). A wide picture fits the window's width, a tall one its height.
+- **Moves.** Rotation is y, then x, then z. D is the duration and k1 = min(1.4, 0.5 D).
+  - `rise`: from rx 18, ry −6, y −0.55, s 0.92 to rx 4, ry −2, y 0, s 1 at k1 (`expoOut`), then to rx 2, ry 2, y 0.01, s 1.02 at D (`sineInOut`). It comes up and settles, then drifts slowly.
+  - `tilt`: from ry −18, rx 8, rz −1, s 0.96 to ry −12, rx 5, rz 0, s 0.98 at D (`sineInOut`).
+  - `push`: s from 1 to 1.08 over D (`sineInOut`).
+  - `float`: ry 4 sin(2πt/6), rx 3 + 1.5 sin(2πt/4.5), y 0.01 sin(2πt/3.2).
   - `still`: facing the camera.
 
 ### model
@@ -379,7 +417,8 @@ The shared helpers are imported as `graphics/<file>`, in Node and in the page:
 - `graphics/keys.js`: `keyed(keys, time)`, the values a path of keys gives at `time`.
 - `graphics/outline.js`: the outlines of line icons and the morph of `morph`: `commands`, `absolute`, `pathString`, `shapePath(element)`, `pairs(source, target)` and `between(pair, k)`.
 - `graphics/sampling.js`: `sampleTimes(frame, fps, blur, shutter)`, the times of a frame's samples, and `frameCount(duration, fps)`.
-- `graphics/studio.js`: the three.js `THREE`, `renderer(canvas)`, `environment(renderer, studio)`, `pose(turner, mover, values, unit)` and `checkedKeys(keys, names, curves)`, the renderer, studio and poses of `phone` and `model`.
+- `graphics/studio.js`: the three.js `THREE`, `renderer(canvas)`, `environment(renderer, studio)`, `pose(turner, mover, values, unit)` and `checkedKeys(keys, names, curves)`, the renderer and poses of `phone`, `window` and `model` and the studio of `phone` and `model`.
+- `graphics/screen.js`: what `phone` and `window` share to show a screenshot or a recording: `number(name, value, low)`, `checkedCrop(crop)`, `mediaKind(media)` and `loaded(media, kind, {image, video})` for the `media`, `in`, `speed` and `crop` arguments; `trace(path, width, height, radius)`, `roundedRectangle(THREE, ...)` and `plate(THREE, ...)`, a rounded rectangle traced into a 2D context or a three.js shape and a flat plate of it; `roundedPath(context, ...)`; `fitDistance(field, aspect, width, height, widthShare, heightShare)`, the camera distance that fits a rectangle; and `playback(source, paint, {start, speed, fps, seek})`, the function of a frame's index that moves a recording to its time and paints it.
 
 ## Check
 
@@ -391,4 +430,4 @@ node --test --test-concurrency=1 'source/graphics/Tests/*.test.js'
 
 The tests run the tool as frames runs it, with `FRAMES_EXECUTABLE` set to `source/frames/.build/release/frames` and `FRAMES_HOME` to an empty temporary folder.
 
-The tests of `phone` make their recording with `swift` (Xcode or its command line tools), and those of `lottie` read the test animations `build.sh` installs in `source/graphics/node_modules/lottie-web`.
+The tests of `phone` and `window` make their recordings with `swift` (Xcode or its command line tools), and those of `lottie` read the test animations `build.sh` installs in `source/graphics/node_modules/lottie-web`.
