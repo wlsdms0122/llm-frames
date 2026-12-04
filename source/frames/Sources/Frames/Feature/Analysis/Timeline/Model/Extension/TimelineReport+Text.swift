@@ -30,6 +30,7 @@ extension TimelineReport {
                 "edit \(written(entry.edit))",
                 "drawn \(written(entry.drawn))",
                 "clip \(written(entry.clip))",
+                "source \(written(entry.source))",
                 "sound \(entry.sound.map(written) ?? "-")",
                 entry.isTimeRemapped ? "time-remapped" : "speed \(number(entry.speed))",
                 "transition \(transition)"
@@ -50,6 +51,7 @@ extension TimelineReport {
                 media(entry.media, page: entry.page),
                 "visible \(written(entry.visible))"
             ] + ranges("uncovered", entry.uncovered) + ranges("held", entry.held) + [
+                "source \(written(entry.source))",
                 "sound \(entry.sound.map(written) ?? "-")",
                 "lane \(entry.lane.map(String.init) ?? "-")",
                 "parent \(entry.parent ?? "-")",
@@ -110,6 +112,10 @@ extension TimelineReport {
 
     private func measure(_ value: Double) -> String {
         JSONValue.measure(value).written
+    }
+
+    private func written(_ source: TimelineSource?) -> String {
+        source.map { source in "[\(seconds(source.start)), \(source.end.map(seconds) ?? "media end")]" } ?? "-"
     }
 
     private func written(_ range: TimeRange) -> String {
