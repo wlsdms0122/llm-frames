@@ -158,6 +158,24 @@ describe("counter", () => {
     assert.ok(Math.abs(unit.bottom - digit.bottom) <= 4, `the unit ends at ${unit.bottom}, the digits at ${digit.bottom}`);
   });
 
+  test("keeps the spaces at the edges of the prefix and the unit", async () => {
+    // Given
+    const tight = { scene: "counter", duration: 2.2, args: { to: 1, prefix: "$", unit: "K" } };
+    const spaced = { scene: "counter", duration: 2.2, args: { to: 1, prefix: "$ ", unit: " K" } };
+
+    // When
+    const gaps = async (request) => {
+      const { directory, files } = await draw(request, cache, [], FORMAT);
+      const [prefix, digit, unit] = inkRuns(await png(join(directory, files[65])));
+      return [digit.left - prefix.right, unit.left - digit.right];
+    };
+    const [tightGaps, spacedGaps] = [await gaps(tight), await gaps(spaced)];
+
+    // Then: each space widens its gap by about the width of a space
+    assert.ok(spacedGaps[0] - tightGaps[0] > 0.1 * defaults.size, `prefix gap ${tightGaps[0]} → ${spacedGaps[0]}`);
+    assert.ok(spacedGaps[1] - tightGaps[1] > 0.05 * defaults.size, `unit gap ${tightGaps[1]} → ${spacedGaps[1]}`);
+  });
+
   test("draws the same bytes on one page and split over four", async () => {
     // Given
     const request = { scene: "counter", duration: 2.2 };
