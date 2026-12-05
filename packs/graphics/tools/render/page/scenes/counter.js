@@ -110,7 +110,7 @@ export default async function counter({ root, args }) {
     lineHeight: `${ROW}em`,
     color,
   });
-  if (prefix) line.appendChild(element("span", { color: accent }, prefix));
+  if (prefix) line.appendChild(element("span", { color: accent, whiteSpace: "pre" }, prefix));
   const sign = line.appendChild(element("span", {}, "−"));
 
   // One place more than the larger end needs, for a curve that overshoots.
@@ -127,7 +127,7 @@ export default async function counter({ root, args }) {
     if (place === decimals && decimals > 0) line.appendChild(element("span", {}, "."));
     columns.push({ place, cell, strip, separator });
   }
-  if (unit) line.appendChild(element("span", { color: accent, fontSize: "0.6em", fontWeight: "700", marginLeft: "0.08em" }, unit));
+  if (unit) line.appendChild(element("span", { color: accent, fontSize: "0.6em", fontWeight: "700", marginLeft: "0.08em", whiteSpace: "pre" }, unit));
   box.appendChild(line);
   frame.appendChild(box);
   root.appendChild(frame);
