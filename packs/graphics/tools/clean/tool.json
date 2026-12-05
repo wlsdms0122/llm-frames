@@ -1,0 +1,4 @@
+{
+  "description": "Removes the sequences graphics/render drew and has not used for a number of days, or all of them, from its cache",
+  "run": "clean"
+}

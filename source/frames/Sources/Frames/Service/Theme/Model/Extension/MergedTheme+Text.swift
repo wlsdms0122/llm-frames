@@ -8,13 +8,18 @@
 // The text styles a merged theme holds, as the typesetter takes them.
 extension MergedTheme {
     // MARK: - Property
+    // Where the theme's `font` list was written, in the pack of the theme that wrote it.
+    var fontList: FontListOrigin {
+        fontList(at: Place(components: [.key("font")]))
+    }
+
     // MARK: - Initializer
     // MARK: - Public
     // Where a style's font list was written, its own or the theme's, in the pack of the theme that wrote it.
     func fontList(ofStyle name: String) -> FontListOrigin {
-        let path = fontPath(ofStyle: name)
+        guard style(named: name)["font"] != nil else { return fontList }
 
-        return FontListOrigin(place: place(of: path), kind: "theme", pack: pack(of: path))
+        return fontList(at: Place(components: [.key("styles"), .key(name), .key("font")]))
     }
 
     // A style's character attributes with its size multiplied by `scale`. A property it leaves out takes the plain
@@ -87,10 +92,8 @@ extension MergedTheme {
     }
 
     // MARK: - Private
-    private func fontPath(ofStyle name: String) -> Place {
-        let path = Place(components: [.key("styles"), .key(name), .key("font")])
-
-        return style(named: name)["font"] == nil ? Place(components: [.key("font")]) : path
+    private func fontList(at path: Place) -> FontListOrigin {
+        FontListOrigin(place: place(of: path), kind: "theme", pack: pack(of: path))
     }
 
     // A background: without `color` the `background` colour, without `padding` or `radius` 0.

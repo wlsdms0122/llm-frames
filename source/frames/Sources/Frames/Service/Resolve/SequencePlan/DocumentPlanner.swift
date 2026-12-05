@@ -19,6 +19,9 @@ package struct DocumentPlanner: Sendable {
     private let instantiator: TemplateInstantiator
     private let merger = ThemeMerger()
 
+    // Finds faces with the shaper and the packs the plan sets titles with.
+    let fonts: FontFinder
+
     // MARK: - Initializer
     init(
         mediaFacts: any MediaFactProvider,
@@ -37,6 +40,7 @@ package struct DocumentPlanner: Sendable {
         self.reader = TemplateReader(mediaKinds: library)
         self.optionChecker = ChoiceOptionChecker(presets: presets, library: library)
         self.instantiator = TemplateInstantiator(mediaKinds: library)
+        self.fonts = FontFinder(shaper: shaper, library: library)
     }
 
     // The planner a command plans with: presets from `presets`, and what a document names found in `packs`, with the

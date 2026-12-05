@@ -41,6 +41,7 @@ enum CommandError: Error, Equatable, CustomStringConvertible, Sendable {
     case argumentsOfMedium(command: String, path: String)
     case rateOfDocument(command: String)
     case machineOutputOfStream(command: String)
+    case themeOfResolvedDocument
     // A document whose first character other than white space is not `{`, with where reading it as JSON stopped.
     case notDocument(JSONError)
     // Standard input given for a document that holds nothing or white space alone.
@@ -150,6 +151,9 @@ enum CommandError: Error, Equatable, CustomStringConvertible, Sendable {
         case let .machineOutputOfStream(command):
             "\(command): --json names the files of a directory, and with - standard output holds the stream, whose "
                 + "pictures carry their own time and scale"
+
+        case .themeOfResolvedDocument:
+            "theme: a resolved document keeps no theme, since resolve wrote what its theme gives into its clips"
 
         case let .notDocument(error):
             "\(error), so this is not a frames document, which is a JSON object"

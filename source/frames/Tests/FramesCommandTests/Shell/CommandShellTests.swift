@@ -169,7 +169,10 @@ struct CommandShellTests {
             (["--mixer", "core", "theme"], #"--mixer: unknown mixer "core". Known: avfoundation"#),
             (["--encoder", "ffmpeg", "theme"], #"--encoder: unknown encoder "ffmpeg". Known: avfoundation"#),
             (["--memory", "8G", "theme"], #"--memory "8G" is not a size of at least 1MB, <n>MB or <n>GB"#),
-            (["theme", "base"], #"theme: unexpected argument "base""#),
+            (["theme", "/abs/doc.json", "base"], #"theme: unexpected argument "base""#),
+            (["theme", "base"], #"theme: the document "base" is not an absolute path, <pack>/<name> or -, and paths are absolute"#),
+            (["theme", "--nested", "clips[0]"], "theme: missing <document.json>"),
+            (["theme", "--args", "/abs/args.json"], "theme: missing <document.json>"),
             (["frames-nowhere"], #"unknown command "frames-nowhere""#)
         ]
     )
@@ -403,7 +406,7 @@ struct CommandShellTests {
         #expect(!FileManager.default.fileExists(atPath: record))
     }
 
-    @Test("theme prints the base theme as it is written")
+    @Test("theme without a document prints the base theme as it is written")
     func printsTheme() {
         // Given, When
         let code = sut.run(["theme"])

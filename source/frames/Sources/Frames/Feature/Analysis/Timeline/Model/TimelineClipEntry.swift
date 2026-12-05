@@ -15,11 +15,11 @@
 // where there is no video or image sequence for a motion to lie on and in a resolved document. `visible` is its visible
 // window and `uncovered` the ranges inside it whose frames no span of its motion covers, where it is left out. `held`
 // is the ranges inside it where the clip it is parented to, or one further up its chain, is not shown, so the
-// transform it takes from that clip holds. `sound` is the range a visual media clip's sound plays over, its split
-// applied, nil for every other clip and for one that plays no sound. `lane` is nil for a sound, `storyline` is the
-// place of the storyline clip a connected clip belongs to, and `parent` is the place of the clip whose space a parented
-// clip is placed in. `time` is what its time map gives at the time the report is asked at, nil for a report asked at
-// none.
+// transform it takes from that clip holds. `source` is the media times its time map asks for over `visible`, nil for a
+// still and a clip without media. `sound` is the range a visual media clip's sound plays over, its split applied, nil
+// for every other clip and for one that plays no sound. `lane` is nil for a sound, `storyline` is the place of the
+// storyline clip a connected clip belongs to, and `parent` is the place of the clip whose space a parented clip is
+// placed in. `time` is what its time map gives at the time the report is asked at, nil for a report asked at none.
 struct TimelineClipEntry: Equatable, Sendable {
     // MARK: - Property
     let place: String
@@ -36,6 +36,7 @@ struct TimelineClipEntry: Equatable, Sendable {
     let visible: TimeRange
     let uncovered: [TimeRange]
     let held: [TimeRange]
+    let source: TimelineSource?
     let sound: TimeRange?
     let lane: Int?
     let storyline: String?
@@ -60,6 +61,7 @@ struct TimelineClipEntry: Equatable, Sendable {
         visible: TimeRange,
         uncovered: [TimeRange],
         held: [TimeRange],
+        source: TimelineSource?,
         sound: TimeRange?,
         lane: Int?,
         storyline: String?,
@@ -82,6 +84,7 @@ struct TimelineClipEntry: Equatable, Sendable {
         self.visible = visible
         self.uncovered = uncovered
         self.held = held
+        self.source = source
         self.sound = sound
         self.lane = lane
         self.storyline = storyline

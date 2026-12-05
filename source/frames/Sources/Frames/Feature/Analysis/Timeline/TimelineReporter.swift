@@ -11,9 +11,10 @@ import Foundation
 // leaves it. It stops wherever the plan does. A resolved document is reported as it is written: it keeps no names, so
 // its presets are nil, it holds an audio clip only as sound, so it reports none, it writes every instant in sequence
 // time and keeps no clip's instant, and it pins an image sequence's frame times and no rate. Media is named by its
-// pinned path in both. Asked at a sequence time, which may lie outside the sequence, every entry also gives what its
-// time map gives there (FRAMES-8) and where it lies there, which the sequence as resolve builds it gives, and a nested
-// document is reported at the media time its clip shows. The sequence nested at a place is reported as it is planned or
+// pinned path in both. A clip's `source` is read from what it writes, and in a resolved document from its pinned
+// ranges. Asked at a sequence time, which may lie outside the sequence, every entry also gives what its time map gives
+// there (FRAMES-8) and where it lies there, which the sequence as resolve builds it gives, and a nested document is
+// reported at the media time its clip shows. The sequence nested at a place is reported as it is planned or
 // resolved there, at a time on its own clock.
 package struct TimelineReporter: Sendable {
     // MARK: - Property
@@ -61,6 +62,7 @@ package struct TimelineReporter: Sendable {
             TimelineGeometrySampler(sequence: try ResolvedSequence(plan: plan, hashes: PlaceholderHasher()))
         }
         let instant = time.flatMap { time in sampler.map { (time: time, sampler: $0) } }
+        let written = timePlan.sequence.storyline.flatMap(\.connected) + timePlan.sequence.clips
 
         return TimelineReport(
             duration: timePlan.duration,
@@ -69,6 +71,7 @@ package struct TimelineReporter: Sendable {
                 let clip = timePlan.storyline[index]
                 return try entry(
                     of: clip,
+                    written: timePlan.sequence.storyline[index].media,
                     content: plan.storyline[index],
                     sound: sound(at: clip.place, in: plan),
                     ownSpace: timePlan.ownSpace(of: clip),
@@ -83,7 +86,14 @@ package struct TimelineReporter: Sendable {
                 let clip = timePlan.clips[index]
                 let isVisualMedia = if case let .media(kind) = clip.kind { kind != .audio } else { false }
                 let range = isVisualMedia ? sound(at: clip.place, in: plan) : nil
-                return try entry(of: clip, geometry: plan.clips[index], sound: range, plan: timePlan, at: instant)
+                return try entry(
+                    of: clip,
+                    written: written[index],
+                    geometry: plan.clips[index],
+                    sound: range,
+                    plan: timePlan,
+                    at: instant
+                )
             }
         )
     }
@@ -122,6 +132,7 @@ package struct TimelineReporter: Sendable {
 
     private func entry(
         of clip: StorylinePlan,
+        written: ClipMedia?,
         content: StorylineContent,
         sound: TimeRange?,
         ownSpace: CoordinateSpace,
@@ -155,6 +166,7 @@ package struct TimelineReporter: Sendable {
             edit: clip.edit,
             drawn: clip.drawn,
             clip: clip.source.clipRange,
+            source: source(of: clip, written: written),
             sound: sound,
             speed: clip.source.speed,
             isTimeRemapped: clip.timeRemap != nil,
@@ -167,6 +179,7 @@ package struct TimelineReporter: Sendable {
     // A media clip without a clock is a still, and an audio clip has no picture, so it writes no coordinates.
     private func entry(
         of clip: ClipPlan,
+        written: Clip,
         geometry: ClipGeometry,
         sound: TimeRange?,
         plan: TimePlan,
@@ -209,6 +222,7 @@ package struct TimelineReporter: Sendable {
             visible: clip.visible,
             uncovered: clip.uncovered,
             held: plan.held(of: clip),
+            source: source(of: clip, written: written),
             sound: sound,
             lane: lane(of: geometry.appearance.drawing),
             storyline: clip.storyline.map { plan.storyline[$0].place.description },
@@ -224,6 +238,94 @@ package struct TimelineReporter: Sendable {
             time: shown,
             nested: try geometry.nested.map { try report(of: $0, at: shown?.mediaTime) }
         )
+    }
+
+    // A storyline clip of timed media asks for its clip range, or with `timeRemap` the values its keys give over its edit
+    // range. Its end is its own where it writes an `out` the media's end does not cut, and otherwise the media's.
+    private func source(
+        of clip: StorylinePlan,
+        written: ClipMedia?
+    ) -> TimelineSource? {
+        guard let media = clip.source.media, !media.kind.isStill else { return nil }
+
+        let range = clip.source.clipRange
+        let isOwnEnd = written?.out == range.end
+        guard let timeRemap = clip.timeRemap else {
+            return TimelineSource(start: range.start, end: isOwnEnd ? range.end : nil)
+        }
+
+        let values = timeRemap.range(over: clip.edit)
+        return TimelineSource(start: values.lowerBound, end: isOwnEnd ? values.upperBound : nil)
+    }
+
+    // `out` is the one the clip writes. An `out` the media's end cuts ends where the media does, and so do a single
+    // start's window and a loop's period without `out`, so their end is the media's. Any other clip without `out` is held.
+    private func source(
+        of clip: ClipPlan,
+        written: Clip
+    ) -> TimelineSource? {
+        guard case let .played(played) = clip.timing else {
+            return clip.timing.map { source(of: $0, over: clip.visible) }
+        }
+
+        let out = written.content.playedMedia?.out
+        let isCut = out.map { $0 != played.out } ?? false
+        let isSingleStart = if case .start = written.at { true } else { false }
+        guard !isCut, out != nil || !(played.loop || isSingleStart) else {
+            return TimelineSource(start: source(of: played, over: clip.visible, out: played.out).start, end: nil)
+        }
+
+        return source(of: played, over: clip.visible, out: out)
+    }
+
+    private func source(
+        of media: ResolvedStorylineMedia,
+        clip: ResolvedStorylineClip,
+        edit: TimeRange
+    ) -> TimelineSource? {
+        guard !kind(of: media.media).isStill else { return nil }
+        guard let timeRemap = media.timeRemap else { return TimelineSource(start: clip.in, end: clip.out) }
+
+        return source(of: timeRemap, over: edit)
+    }
+
+    private func source(
+        of timing: MediaTiming,
+        over range: TimeRange
+    ) -> TimelineSource {
+        switch timing {
+        case let .played(played):
+            source(of: played, over: range, out: played.out)
+
+        case let .remapped(_, timeRemap):
+            source(of: timeRemap, over: range)
+        }
+    }
+
+    // `in + (s - s0) × speed` over `range`, past `out` wrapped into `[in, out)` by a loop and held at `out` otherwise,
+    // and without `out` neither.
+    private func source(
+        of played: PlayedRange,
+        over range: TimeRange,
+        out: Double?
+    ) -> TimelineSource {
+        let first = played.map.clipTime(atSequenceTime: range.start)
+        let last = played.map.clipTime(atSequenceTime: range.end)
+        guard let out else { return TimelineSource(start: first, end: last) }
+        guard played.loop else { return TimelineSource(start: min(first, out), end: min(last, out)) }
+
+        let start = played.in + (first - played.in).truncatingRemainder(dividingBy: out - played.in)
+        let end = start + last - first
+        return end <= out ? TimelineSource(start: start, end: end) : TimelineSource(start: played.in, end: out)
+    }
+
+    // Eases that overshoot carry the values past their keys.
+    private func source(
+        of timeRemap: KeyframeTrack<Double>,
+        over range: TimeRange
+    ) -> TimelineSource {
+        let values = timeRemap.range(over: range)
+        return TimelineSource(start: values.lowerBound, end: values.upperBound)
     }
 
     private func motion(
@@ -287,6 +389,7 @@ package struct TimelineReporter: Sendable {
             edit: edit,
             drawn: drawn,
             clip: TimeRange(start: clip.in, end: clip.out),
+            source: media.flatMap { source(of: $0, clip: clip, edit: edit) },
             sound: sound,
             speed: clip.speed,
             isTimeRemapped: media?.timeRemap != nil,
@@ -332,6 +435,7 @@ package struct TimelineReporter: Sendable {
             visible: TimeRange(start: clip.start, end: clip.end),
             uncovered: clip.uncovered,
             held: sequence.held(of: clip),
+            source: media?.timing.map { source(of: $0, over: TimeRange(start: clip.start, end: clip.end)) },
             sound: media == nil ? nil : sound(at: clip.place, in: sequence),
             lane: lane(of: clip.content),
             storyline: clip.storyline.map { sequence.storyline.entries[$0].place },

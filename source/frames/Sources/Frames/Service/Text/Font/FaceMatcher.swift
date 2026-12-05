@@ -26,7 +26,12 @@ struct FaceMatcher: Sendable {
         let weights = weightOrder(of: byStyle.map(\.weight.value), wanted: weight.value)
         let byWeight = narrowed(byStyle, by: \.weight.value, preferring: weights)
 
-        return byWeight.min { $0.name < $1.name }
+        return tieOrdered(byWeight).first
+    }
+
+    // `faces` in the order matching prefers among faces equal on every step: by name.
+    func tieOrdered(_ faces: [FontFace]) -> [FontFace] {
+        faces.sorted { $0.name < $1.name }
     }
 
     // MARK: - Private
