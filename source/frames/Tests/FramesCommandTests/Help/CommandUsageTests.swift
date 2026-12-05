@@ -40,7 +40,7 @@ struct CommandUsageTests {
             presets   [<kind>] [<name>]
             packs     [<pack>]
             install   <directory>
-            theme     [<document.json>] [--nested <place>] [--args <args.json>]
+            theme     [<document.json>] [--nested <place>] [--args <args.json>] [--faces]
 
             """)
     }

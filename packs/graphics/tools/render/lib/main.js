@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { sampleTimes } from "../page/common/sampling.js";
 import { CACHE, partialDirectory, sequenceDirectory, used } from "./cache.js";
 import { launch } from "./chrome.js";
+import { FaceFiles, stretch } from "./fonts.js";
 import { sequenceFacts } from "./frames.js";
 import { TOOL, collect, completed, plan, sceneNames } from "./requests.js";
 import { serve } from "./server.js";
@@ -50,8 +51,8 @@ it draws:
 
 Colour arguments take the name of a colour of the theme the request's sequence resolves with, or CSS, and a scene
 that takes "font" is given the theme's font where args give none. A request for any other tool is left as written.
-The theme and the clip's range are asked of the frames in FRAMES_EXECUTABLE, with the global options written before
-the tool's name and --args.
+The theme, the faces of the pack fonts its font is set in, which the page loads, and the clip's range are asked of the
+frames in FRAMES_EXECUTABLE, with the global options written before the tool's name and --args.
 
   <document.json | ->  The document, as an absolute path, or - for standard input.
   --cache <dir>        Where drawn sequences are kept and found again. Default: ~/Library/Caches/frames-graphics
@@ -140,7 +141,22 @@ async function codeHash() {
   return hash.digest("hex");
 }
 
-function html(plan) {
+// The faces the page loads, each served: `{family, url, weight, stretch, style, file, name}`. The report lists a
+// family's faces in the order frames prefers among faces that match equally, and the page's font matching takes the
+// face added last among them, so they are added in reverse report order.
+async function pageFaces(plan, faces) {
+  const served = [];
+  for (const face of plan.faces) {
+    const url = await faces.served(face).catch((error) => {
+      throw error instanceof Stop ? new Stop(`${plan.where}: the theme's font: ${error.message}`) : error;
+    });
+    const { family, weight, width, style, file, name } = face;
+    served.push({ family, url, weight, stretch: stretch(width), style, file, name });
+  }
+  return served.reverse();
+}
+
+function html(plan, faces) {
   const config = {
     scene: plan.scene,
     sceneUrl: plan.sceneUrl,
@@ -153,6 +169,7 @@ function html(plan) {
     encoding: plan.encoding,
     args: plan.args,
     colors: plan.colors,
+    faces,
   };
   const imports = {
     three: "/v/three/build/three.module.js",
@@ -241,7 +258,7 @@ async function draw(plan, context, options) {
   await rm(partial, { recursive: true, force: true });
   await mkdir(partial, { recursive: true });
   try {
-    const url = context.server.add(plan.key, html(plan));
+    const url = context.server.add(plan.key, html(plan, await pageFaces(plan, context.faces)));
     await Promise.all(ranges(plan.frames, options.pages).map((range) => drawRange(plan, range, context, url, partial)));
     await rename(partial, directory).catch(async (error) => {
       if (!(await exists(directory))) throw error;
@@ -272,7 +289,7 @@ export async function main(argv) {
       for (const request of found) checked.push(await plan(request, { scenes: SCENES, mounts }));
       const facts = await sequenceFacts(document, found, checked, options.globals, options.args);
       const plans = checked.map((each, index) => completed(each, facts[index], code));
-      context = { browser: null, server: await serve({ page: PAGE, vendor: VENDOR, mounts }) };
+      context = { browser: null, server: await serve({ page: PAGE, vendor: VENDOR, mounts }), faces: new FaceFiles(mounts) };
       for (const [index, each] of plans.entries()) {
         const directory = await draw(each, context, options);
         found[index].holder[found[index].key] = { kind: "imageSequence", directory, fps: each.fps };
@@ -286,5 +303,6 @@ export async function main(argv) {
   } finally {
     await context?.browser?.close();
     await context?.server.close();
+    await context?.faces.close();
   }
 }

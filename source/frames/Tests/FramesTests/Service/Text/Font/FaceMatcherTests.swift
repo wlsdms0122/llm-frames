@@ -92,6 +92,19 @@ struct FaceMatcherTests {
         #expect(reversed?.name == "A")
     }
 
+    @Test("faces equal on every step are ordered by name, the one matching takes first")
+    func ordersTiesByName() {
+        // Given
+        let faces = [face(400, name: "C"), face(400, name: "A"), face(400, name: "B")]
+
+        // When
+        let ordered = sut.tieOrdered(faces)
+
+        // Then
+        #expect(ordered.map(\.name) == ["A", "B", "C"])
+        #expect(sut.face(among: faces, weight: .regular, italic: false) == ordered.first)
+    }
+
     @Test("a family without faces gives none")
     func findsNoFace() {
         // Given
