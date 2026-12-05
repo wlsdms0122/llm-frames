@@ -192,7 +192,7 @@ frames locate /path/to/edit.json --at 1 --point 1760,120
 | `packs [<pack>]` | the packs, the one that ships with frames and the installed ones, or what one pack holds, with the packs it requires, the parameters each preset and template publishes and the tools it holds |
 | `install <directory>` | installs the pack a directory holds, in the place of an installed pack of its name, and prints where it is installed |
 | `theme [<document>] [--nested <place>] [--args <args.json>] [--faces]` | the theme in effect: the base theme, which is also the list of every group a theme holds, or the theme a document's sequence resolves with, or with `--nested` the theme of the sequence nested at a place, or with `--faces` the faces of the pack fonts that theme's `font` list is set in, as JSON: each face's family, PostScript name, file, weight, width and style |
-| `--version` | the version of frames and the commit it was built from, as `0.1.0 (59a66d60)` |
+| `--version` | the version of frames and the commit it was built from, as `0.2.0 (59a66d60)` |
 | `--help`, `<command> --help` | the usage and the global options, or one command's help |
 
 ```sh
@@ -857,7 +857,7 @@ A template instance is `{"kind": "template", "template": ..., "args": ...}`. A t
 
 ### Machine output
 
-With `--json`, and always for `evaluate` and `locate`, a command prints one JSON object whose first key is the command's name, set to the version of frames that printed it: `{"probe": "0.1.0", "kind": "video", ...}`. That output is the contract tools build on. The text output is for people.
+With `--json`, and always for `evaluate` and `locate`, a command prints one JSON object whose first key is the command's name, set to the version of frames that printed it: `{"probe": "0.2.0", "kind": "video", ...}`. That output is the contract tools build on. The text output is for people.
 
 | Command | Object |
 | --- | --- |
